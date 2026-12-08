@@ -27,6 +27,7 @@ from app.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 if TYPE_CHECKING:
     from app.models.organisation import Department, Organisation
     from app.models.rbac import UserRole
+    from app.models.session import UserSession
 
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -72,6 +73,10 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
     memberships: Mapped[list[OrganisationMembership]] = relationship(
+        back_populates="user",
+        passive_deletes=True,
+    )
+    sessions: Mapped[list[UserSession]] = relationship(
         back_populates="user",
         passive_deletes=True,
     )

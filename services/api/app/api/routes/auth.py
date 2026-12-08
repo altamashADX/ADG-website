@@ -1,0 +1,318 @@
+"""Authentication and session management endpoints."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import (
+    enforce_csrf_for_cookie_auth,
+    extract_client_ip,
+    get_current_auth,
+)
+from app.core.config import Settings, get_settings
+from app.core.rate_limit import login_rate_limiter
+from app.db.session import get_db_session
+from app.models.session import UserSession
+from app.models.user import User
+from app.schemas.auth import (
+    LoginRequest,
+    LogoutResponse,
+    RefreshRequest,
+    SessionInfoResponse,
+    TokenResponse,
+    UserMeResponse,
+)
+from app.services.auth import (
+    AuthService,
+    AuthSessionTokens,
+    AuthenticationError,
+    SessionNotFoundError,
+)
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _set_auth_cookies(
+    response: Response,
+    tokens: AuthSessionTokens,
+    settings: Settings,
+) -> None:
+    access_max_age = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    refresh_max_age = settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400
+
+    response.set_cookie(
+        key=settings.ACCESS_COOKIE_NAME,
+        value=tokens.access_token,
+        max_age=access_max_age,
+        httponly=True,
+        secure=settings.COOKIE_SECURE,
+        samesite=settings.COOKIE_SAMESITE,
+        domain=settings.COOKIE_DOMAIN,
+        path=settings.API_V1_PREFIX,
+    )
+    response.set_cookie(
+        key=settings.REFRESH_COOKIE_NAME,
+        value=tokens.refresh_token,
+        max_age=refresh_max_age,
+        httponly=True,
+        secure=settings.COOKIE_SECURE,
+        samesite=settings.COOKIE_SAMESITE,
+        domain=settings.COOKIE_DOMAIN,
+        path=f"{settings.API_V1_PREFIX}/auth",
+    )
+    response.set_cookie(
+        key=settings.CSRF_COOKIE_NAME,
+        value=tokens.csrf_token,
+        max_age=refresh_max_age,
+        httponly=False,
+        secure=settings.COOKIE_SECURE,
+        samesite=settings.COOKIE_SAMESITE,
+        domain=settings.COOKIE_DOMAIN,
+        path="/",
+    )
+
+
+def _clear_auth_cookies(response: Response, settings: Settings) -> None:
+    response.delete_cookie(
+        key=settings.ACCESS_COOKIE_NAME,
+        domain=settings.COOKIE_DOMAIN,
+        path=settings.API_V1_PREFIX,
+    )
+    response.delete_cookie(
+        key=settings.REFRESH_COOKIE_NAME,
+        domain=settings.COOKIE_DOMAIN,
+        path=f"{settings.API_V1_PREFIX}/auth",
+    )
+    response.delete_cookie(
+        key=settings.CSRF_COOKIE_NAME,
+        domain=settings.COOKIE_DOMAIN,
+        path="/",
+    )
+
+
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    summary="Authenticate global user and create session",
+)
+async def login(
+    payload: LoginRequest,
+    request: Request,
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> TokenResponse:
+    client_ip = extract_client_ip(request)
+    ip_key = f"login:ip:{client_ip or 'unknown'}"
+    account_key = f"login:acct:{client_ip or 'unknown'}:{payload.email.strip().lower()}"
+
+    allowed, retry_after = login_rate_limiter.check_and_record(
+        [ip_key, account_key],
+        max_attempts=settings.LOGIN_RATE_LIMIT_MAX_ATTEMPTS,
+        window_seconds=settings.LOGIN_RATE_LIMIT_WINDOW_SECONDS,
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many authentication attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    try:
+        tokens = await AuthService.login(
+            db,
+            email=payload.email,
+            password=payload.password,
+            ip_address=client_ip,
+            user_agent=request.headers.get("User-Agent"),
+            settings=settings,
+        )
+    except AuthenticationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=exc.detail,
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+    _set_auth_cookies(response, tokens, settings)
+    return TokenResponse(
+        access_token=tokens.access_token,
+        refresh_token=tokens.refresh_token,
+        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        session_id=tokens.session.id,
+        csrf_token=tokens.csrf_token,
+    )
+
+
+@router.post(
+    "/refresh",
+    response_model=TokenResponse,
+    dependencies=[Depends(enforce_csrf_for_cookie_auth)],
+    summary="Rotate refresh token and issue new access token",
+)
+async def refresh_tokens(
+    request: Request,
+    response: Response,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    payload: RefreshRequest | None = Body(default=None),
+) -> TokenResponse:
+    raw_refresh = (
+        payload.refresh_token
+        if payload and payload.refresh_token
+        else request.cookies.get(settings.REFRESH_COOKIE_NAME)
+    )
+    if not raw_refresh:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired session.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    try:
+        tokens = await AuthService.refresh(
+            db,
+            raw_refresh_token=raw_refresh,
+            ip_address=extract_client_ip(request),
+            user_agent=request.headers.get("User-Agent"),
+            settings=settings,
+        )
+    except AuthenticationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=exc.detail,
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+    _set_auth_cookies(response, tokens, settings)
+    return TokenResponse(
+        access_token=tokens.access_token,
+        refresh_token=tokens.refresh_token,
+        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        session_id=tokens.session.id,
+        csrf_token=tokens.csrf_token,
+    )
+
+
+@router.post(
+    "/logout",
+    response_model=LogoutResponse,
+    dependencies=[Depends(enforce_csrf_for_cookie_auth)],
+    summary="Revoke current session",
+)
+async def logout(
+    response: Response,
+    auth: Annotated[tuple[User, UserSession], Depends(get_current_auth)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> LogoutResponse:
+    user, current_session = auth
+    await AuthService.logout_session(
+        db,
+        user_id=user.id,
+        session_id=current_session.id,
+    )
+    _clear_auth_cookies(response, settings)
+    return LogoutResponse(detail="Session revoked.", revoked_sessions=1)
+
+
+@router.post(
+    "/logout-all",
+    response_model=LogoutResponse,
+    dependencies=[Depends(enforce_csrf_for_cookie_auth)],
+    summary="Revoke all sessions and invalidate all tokens globally",
+)
+async def logout_all(
+    response: Response,
+    auth: Annotated[tuple[User, UserSession], Depends(get_current_auth)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> LogoutResponse:
+    user, _ = auth
+    revoked_count = await AuthService.logout_all_sessions(db, user_id=user.id)
+    _clear_auth_cookies(response, settings)
+    return LogoutResponse(
+        detail="All sessions revoked.",
+        revoked_sessions=revoked_count,
+    )
+
+
+@router.get(
+    "/sessions",
+    response_model=list[SessionInfoResponse],
+    summary="List active authentication sessions for current user",
+)
+async def list_sessions(
+    auth: Annotated[tuple[User, UserSession], Depends(get_current_auth)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> list[SessionInfoResponse]:
+    user, current_session = auth
+    sessions = await AuthService.list_sessions(db, user_id=user.id)
+    return [
+        SessionInfoResponse(
+            id=item.id,
+            user_agent=item.user_agent,
+            ip_address=str(item.ip_address) if item.ip_address else None,
+            created_at=item.created_at,
+            last_used_at=item.last_used_at,
+            expires_at=item.expires_at,
+            is_current=item.id == current_session.id,
+        )
+        for item in sessions
+    ]
+
+
+@router.delete(
+    "/sessions/{session_id}",
+    response_model=LogoutResponse,
+    dependencies=[Depends(enforce_csrf_for_cookie_auth)],
+    summary="Revoke a specific device session",
+)
+async def revoke_specific_session(
+    session_id: uuid.UUID,
+    response: Response,
+    auth: Annotated[tuple[User, UserSession], Depends(get_current_auth)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> LogoutResponse:
+    user, current_session = auth
+    try:
+        await AuthService.logout_session(
+            db,
+            user_id=user.id,
+            session_id=session_id,
+        )
+    except SessionNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=exc.detail,
+        ) from exc
+
+    if session_id == current_session.id:
+        _clear_auth_cookies(response, settings)
+    return LogoutResponse(detail="Session revoked.", revoked_sessions=1)
+
+
+@router.get(
+    "/me",
+    response_model=UserMeResponse,
+    summary="Return authenticated global user identity",
+)
+async def get_me(
+    auth: Annotated[tuple[User, UserSession], Depends(get_current_auth)],
+) -> UserMeResponse:
+    user, current_session = auth
+    return UserMeResponse(
+        id=user.id,
+        email=user.email,
+        full_name=user.full_name,
+        auth_provider=user.auth_provider,
+        is_active=user.is_active,
+        is_verified=user.is_verified,
+        last_login_at=user.last_login_at,
+        session_id=current_session.id,
+    )

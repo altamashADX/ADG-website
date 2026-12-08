@@ -3,6 +3,7 @@
 from app.models.audit import AuditLog
 from app.models.organisation import Department, Organisation
 from app.models.rbac import Permission, Role, RolePermission, UserRole
+from app.models.session import UserSession
 from app.models.user import OrganisationMembership, User
 
 __all__ = [
@@ -15,4 +16,5 @@ __all__ = [
     "RolePermission",
     "User",
     "UserRole",
+    "UserSession",
 ]

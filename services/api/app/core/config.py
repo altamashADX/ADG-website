@@ -3,8 +3,25 @@
 from functools import lru_cache
 from typing import Annotated, Any, Literal
 
-from pydantic import field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+_PLACEHOLDER_SECRET_FRAGMENTS: tuple[str, ...] = (
+    "replace",
+    "change-me",
+    "changeme",
+    "placeholder",
+    "example",
+    "your-secret",
+    "dev-secret",
+)
+
+
+def _is_weak_secret(secret: str) -> bool:
+    lowered = secret.strip().lower()
+    if len(secret.strip()) < 32:
+        return True
+    return any(fragment in lowered for fragment in _PLACEHOLDER_SECRET_FRAGMENTS)
 
 
 class Settings(BaseSettings):
@@ -19,48 +36,125 @@ class Settings(BaseSettings):
 
     PROJECT_NAME: str = "ADX OS API"
     SERVICE_NAME: str = "adx-os-api"
-    API_VERSION: str = "0.3.0"
+    API_VERSION: str = "0.4.0"
     API_V1_PREFIX: str = "/api/v1"
     ENVIRONMENT: Literal["development", "staging", "production"] = "development"
     DEBUG: bool = False
+    ENABLE_API_DOCS: bool = True
     CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
 
-    # Database configuration (optional at import/startup until DB integration phase)
+    # Database configuration (optional at import/startup until DB access)
     DATABASE_URL: str | None = None
     DB_ECHO: bool = False
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 10
     DB_POOL_PRE_PING: bool = True
 
-    @field_validator("DATABASE_URL", mode="before")
+    # Authentication & token security
+    JWT_SECRET_KEY: str | None = None
+    REFRESH_TOKEN_HMAC_SECRET: str | None = None
+    JWT_ALGORITHM: Literal["HS256", "HS384", "HS512"] = "HS256"
+    JWT_ISSUER: str = "adx-os-api"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=15, ge=1, le=1440)
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=14, ge=1, le=90)
+    PASSWORD_MIN_LENGTH: int = Field(default=12, ge=10, le=128)
+    LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=5, ge=1, le=100)
+    LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1, le=3600)
+
+    # Cookie & CSRF transport configuration
+    COOKIE_DOMAIN: str | None = None
+    COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
+    COOKIE_SECURE: bool = False
+    ACCESS_COOKIE_NAME: str = "adx_access_token"
+    REFRESH_COOKIE_NAME: str = "adx_refresh_token"
+    CSRF_COOKIE_NAME: str = "adx_csrf_token"
+    CSRF_HEADER_NAME: str = "X-CSRF-Token"
+
+    @field_validator(
+        "DATABASE_URL",
+        "JWT_SECRET_KEY",
+        "REFRESH_TOKEN_HMAC_SECRET",
+        "COOKIE_DOMAIN",
+        mode="before",
+    )
     @classmethod
-    def normalize_database_url(cls, value: Any) -> str | None:
-        """Treat blank DATABASE_URL strings as unset."""
+    def normalize_optional_strings(cls, value: Any) -> str | None:
+        """Treat blank optional string values as unset."""
         if value is None:
             return None
         if isinstance(value, str):
             stripped = value.strip()
             return stripped if stripped else None
-        raise ValueError("DATABASE_URL must be a connection string.")
+        raise ValueError("Configuration string value must be a string or null.")
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: Any) -> list[str]:
-        """Support both JSON-encoded lists and comma-separated origin strings."""
+        """Support JSON-encoded or comma-separated origins; reject wildcards."""
+        origins: list[str]
         if isinstance(value, str):
             stripped = value.strip()
             if not stripped:
-                return []
-            if stripped.startswith("["):
+                origins = []
+            elif stripped.startswith("["):
                 import json
 
                 parsed = json.loads(stripped)
-                if isinstance(parsed, list):
-                    return [str(origin).strip() for origin in parsed if str(origin).strip()]
-            return [origin.strip() for origin in stripped.split(",") if origin.strip()]
-        if isinstance(value, list):
-            return [str(origin).strip() for origin in value if str(origin).strip()]
-        raise ValueError("CORS_ORIGINS must be a list of origin strings or a comma-separated string.")
+                if not isinstance(parsed, list):
+                    raise ValueError("CORS_ORIGINS JSON must be a list.")
+                origins = [str(origin).strip() for origin in parsed if str(origin).strip()]
+            else:
+                origins = [origin.strip() for origin in stripped.split(",") if origin.strip()]
+        elif isinstance(value, list):
+            origins = [str(origin).strip() for origin in value if str(origin).strip()]
+        else:
+            raise ValueError(
+                "CORS_ORIGINS must be a list of origin strings or a comma-separated string."
+            )
+
+        if any(origin == "*" for origin in origins):
+            raise ValueError(
+                "Wildcard '*' is not permitted in CORS_ORIGINS for credentialed APIs."
+            )
+        return origins
+
+    @model_validator(mode="after")
+    def validate_security_invariants(self) -> "Settings":
+        """Enforce cookie and production security invariants."""
+        if self.COOKIE_SAMESITE == "none" and not self.COOKIE_SECURE:
+            raise ValueError(
+                "COOKIE_SECURE must be True when COOKIE_SAMESITE is set to 'none'."
+            )
+
+        if self.ENVIRONMENT in {"staging", "production"}:
+            if not self.JWT_SECRET_KEY or _is_weak_secret(self.JWT_SECRET_KEY):
+                raise ValueError(
+                    "JWT_SECRET_KEY must be a strong, non-placeholder secret (>= 32 chars) in staging/production."
+                )
+            if self.REFRESH_TOKEN_HMAC_SECRET and _is_weak_secret(
+                self.REFRESH_TOKEN_HMAC_SECRET
+            ):
+                raise ValueError(
+                    "REFRESH_TOKEN_HMAC_SECRET must be >= 32 chars and non-placeholder in staging/production."
+                )
+            if not self.COOKIE_SECURE:
+                raise ValueError(
+                    "COOKIE_SECURE must be True in staging and production."
+                )
+            if not self.CORS_ORIGINS:
+                raise ValueError(
+                    "CORS_ORIGINS must explicitly list allowed origins in staging/production."
+                )
+
+        if self.ENVIRONMENT == "production":
+            if self.DEBUG:
+                raise ValueError("DEBUG must be False in production.")
+            if any(not origin.startswith("https://") for origin in self.CORS_ORIGINS):
+                raise ValueError(
+                    "All CORS_ORIGINS entries must use https:// in production."
+                )
+
+        return self
 
 
 @lru_cache
