@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --adx-bg: #0D0D0D;
+  --adx-sidebar: #141414;
+  --adx-card: #141414;
+  --adx-surface-muted: #1B1B1B;
+  --adx-surface-hover: #212121;
+  --adx-text-primary: #F5F5F5;
+  --adx-text-secondary: #929292;
+  --adx-border: #292929;
+  --adx-accent: #D4AF37;
+  --adx-accent-fg: #0D0D0D;
+  --adx-gold: #D4AF37;
+  --adx-scrim: rgba(0, 0, 0, 0.78);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --adx-bg: #F7F7F6;
+  --adx-sidebar: #EFEFED;
+  --adx-card: #FFFFFF;
+  --adx-surface-muted: #F2F2F0;
+  --adx-surface-hover: #E7E7E4;
+  --adx-text-primary: #141414;
+  --adx-text-secondary: #5E5E5E;
+  --adx-border: #DCDCD8;
+  --adx-accent: #B38E22;
+  --adx-accent-fg: #FFFFFF;
+  --adx-gold: #B38E22;
+  --adx-scrim: rgba(13, 13, 13, 0.5);
+}
+
+@theme inline {
+  --color-adx-bg: var(--adx-bg);
+  --color-adx-sidebar: var(--adx-sidebar);
+  --color-adx-card: var(--adx-card);
+  --color-adx-muted: var(--adx-surface-muted);
+  --color-adx-hover: var(--adx-surface-hover);
+  --color-adx-primary: var(--adx-text-primary);
+  --color-adx-secondary: var(--adx-text-secondary);
+  --color-adx-border: var(--adx-border);
+  --color-adx-accent: var(--adx-accent);
+  --color-adx-accent-fg: var(--adx-accent-fg);
+  --color-adx-gold: var(--adx-gold);
+  --font-sans: var(--font-adx-sans);
+  --font-mono: var(--font-adx-mono);
+  --font-display: var(--font-adx-display);
+}
+
+html,
+body {
+  background-color: var(--adx-bg);
+  color: var(--adx-text-primary);
+  font-family: var(--font-adx-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-adx-display), var(--font-adx-sans), ui-sans-serif,
+      system-ui, sans-serif;
+  }
+
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Centralised identification utilities driven by CSS variables from lib/modules.ts & lib/statuses.ts */
+.adx-module-tag {
+  background-color: var(--adx-surface-muted);
+  border-color: var(--adx-border);
+  color: var(--adx-text-primary);
+}
+
+.adx-module-indicator {
+  background-color: var(--module-color);
+}
+
+.adx-module-text {
+  color: var(--module-color);
+}
+
+.adx-status-tint {
+  background-color: color-mix(in srgb, var(--status-color) 8%, transparent);
+  border-color: color-mix(in srgb, var(--status-color) 32%, transparent);
+  color: var(--status-color);
+}
+
+.adx-status-text {
+  color: var(--status-color);
+}
+
+.adx-status-dot {
+  background-color: var(--status-color);
+}
+
+.adx-gold-tint {
+  background-color: color-mix(in srgb, var(--adx-gold) 10%, transparent);
+  border-color: color-mix(in srgb, var(--adx-gold) 42%, transparent);
+}
+
+/* Precision scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--adx-border) transparent;
+}
