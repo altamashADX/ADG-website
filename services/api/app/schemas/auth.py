@@ -1,4 +1,4 @@
-"""Pydantic schemas for Phase 2 authentication and session endpoints."""
+"""Pydantic schemas for authentication, session, and organisation context endpoints."""
 
 from __future__ import annotations
 
@@ -35,6 +35,7 @@ class SessionInfoResponse(BaseModel):
     id: uuid.UUID
     user_agent: str | None
     ip_address: str | None
+    active_organisation_id: uuid.UUID | None
     created_at: datetime
     last_used_at: datetime | None
     expires_at: datetime
@@ -50,3 +51,30 @@ class UserMeResponse(BaseModel):
     is_verified: bool
     last_login_at: datetime | None
     session_id: uuid.UUID
+
+
+class OrganisationSummary(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    slug: str
+
+
+class DepartmentSummary(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    is_active: bool
+
+
+class MembershipContextResponse(BaseModel):
+    membership_id: uuid.UUID
+    status: str
+    job_title: str | None
+    joined_at: datetime | None
+    organisation: OrganisationSummary
+    department: DepartmentSummary | None
+
+
+class SelectOrganisationRequest(BaseModel):
+    organisation_id: uuid.UUID

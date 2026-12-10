@@ -158,3 +158,13 @@ class SessionRepository:
         )
         result = await session.execute(stmt)
         return int(result.rowcount or 0)
+
+    @staticmethod
+    async def update_active_organisation(
+        session: AsyncSession,
+        user_session: UserSession,
+        *,
+        organisation_id: uuid.UUID | None,
+    ) -> None:
+        user_session.active_organisation_id = organisation_id
+        await session.flush()

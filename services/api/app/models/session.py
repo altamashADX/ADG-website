@@ -24,6 +24,7 @@ from app.db.base import Base
 from app.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
+    from app.models.organisation import Organisation
     from app.models.user import User
 
 
@@ -43,12 +44,18 @@ class UserSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("ix_user_sessions_user_id_revoked_at", "user_id", "revoked_at"),
         Index("ix_user_sessions_token_family_id", "token_family_id"),
         Index("ix_user_sessions_expires_at", "expires_at"),
+        Index("ix_user_sessions_active_organisation_id", "active_organisation_id"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="RESTRICT"),
         nullable=False,
+    )
+    active_organisation_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("organisations.id", ondelete="SET NULL"),
+        nullable=True,
     )
     token_family_id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True),
@@ -86,3 +93,4 @@ class UserSession(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
     user: Mapped[User] = relationship(back_populates="sessions")
+    active_organisation: Mapped[Organisation | None] = relationship()

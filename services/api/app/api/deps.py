@@ -1,4 +1,4 @@
-"""FastAPI dependencies for authentication, CSRF verification, and client metadata."""
+"""FastAPI dependencies for authentication, CSRF verification, and CurrentPrincipal."""
 
 from __future__ import annotations
 
@@ -15,6 +15,13 @@ from app.db.session import get_db_session
 from app.models.session import UserSession
 from app.models.user import User
 from app.services.auth import AuthService, AuthenticationError
+from app.services.membership import (
+    CurrentPrincipal,
+    InvalidOrganisationHeaderError,
+    MembershipAccessDeniedError,
+    MembershipService,
+    OrganisationSelectionRequiredError,
+)
 
 
 def extract_client_ip(request: Request) -> str | None:
@@ -138,3 +145,31 @@ async def get_current_user(
 ) -> User:
     """Return the validated global User."""
     return auth[0]
+
+
+async def get_current_principal(
+    request: Request,
+    auth: Annotated[tuple[User, UserSession], Depends(get_current_auth)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> CurrentPrincipal:
+    """Resolve and verify the active organisation membership for this request."""
+    user, user_session = auth
+    header_org_id = request.headers.get("X-Organisation-ID")
+
+    try:
+        return await MembershipService.resolve_principal(
+            db,
+            user=user,
+            session=user_session,
+            header_organisation_id=header_org_id,
+        )
+    except (InvalidOrganisationHeaderError, OrganisationSelectionRequiredError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=exc.detail,
+        ) from exc
+    except MembershipAccessDeniedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=exc.detail,
+        ) from exc

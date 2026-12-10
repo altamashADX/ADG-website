@@ -1,4 +1,4 @@
-"""Authentication and session management endpoints."""
+"""Authentication, session management, and organisation context endpoints."""
 
 from __future__ import annotations
 
@@ -12,16 +12,21 @@ from app.api.deps import (
     enforce_csrf_for_cookie_auth,
     extract_client_ip,
     get_current_auth,
+    get_current_principal,
 )
 from app.core.config import Settings, get_settings
 from app.core.rate_limit import login_rate_limiter
 from app.db.session import get_db_session
 from app.models.session import UserSession
-from app.models.user import User
+from app.models.user import OrganisationMembership, User
 from app.schemas.auth import (
+    DepartmentSummary,
     LoginRequest,
     LogoutResponse,
+    MembershipContextResponse,
+    OrganisationSummary,
     RefreshRequest,
+    SelectOrganisationRequest,
     SessionInfoResponse,
     TokenResponse,
     UserMeResponse,
@@ -32,8 +37,41 @@ from app.services.auth import (
     AuthenticationError,
     SessionNotFoundError,
 )
+from app.services.membership import (
+    CurrentPrincipal,
+    MembershipAccessDeniedError,
+    MembershipService,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _to_membership_response(
+    membership: OrganisationMembership,
+) -> MembershipContextResponse:
+    dept = membership.department
+    return MembershipContextResponse(
+        membership_id=membership.id,
+        status=membership.status,
+        job_title=membership.job_title,
+        joined_at=membership.joined_at,
+        organisation=OrganisationSummary(
+            id=membership.organisation.id,
+            code=membership.organisation.code,
+            name=membership.organisation.name,
+            slug=membership.organisation.slug,
+        ),
+        department=(
+            DepartmentSummary(
+                id=dept.id,
+                code=dept.code,
+                name=dept.name,
+                is_active=dept.is_active,
+            )
+            if dept is not None
+            else None
+        ),
+    )
 
 
 def _set_auth_cookies(
@@ -257,6 +295,7 @@ async def list_sessions(
             id=item.id,
             user_agent=item.user_agent,
             ip_address=str(item.ip_address) if item.ip_address else None,
+            active_organisation_id=item.active_organisation_id,
             created_at=item.created_at,
             last_used_at=item.last_used_at,
             expires_at=item.expires_at,
@@ -316,3 +355,55 @@ async def get_me(
         last_login_at=user.last_login_at,
         session_id=current_session.id,
     )
+
+
+@router.get(
+    "/memberships",
+    response_model=list[MembershipContextResponse],
+    summary="List active organisation memberships for authenticated user",
+)
+async def list_memberships(
+    auth: Annotated[tuple[User, UserSession], Depends(get_current_auth)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> list[MembershipContextResponse]:
+    user, _ = auth
+    memberships = await MembershipService.list_active_memberships(db, user_id=user.id)
+    return [_to_membership_response(item) for item in memberships]
+
+
+@router.get(
+    "/context",
+    response_model=MembershipContextResponse,
+    summary="Resolve active organisation membership context",
+)
+async def get_context(
+    principal: Annotated[CurrentPrincipal, Depends(get_current_principal)],
+) -> MembershipContextResponse:
+    return _to_membership_response(principal.membership)
+
+
+@router.post(
+    "/select-organisation",
+    response_model=MembershipContextResponse,
+    dependencies=[Depends(enforce_csrf_for_cookie_auth)],
+    summary="Persist selected active organisation on current device session",
+)
+async def select_organisation(
+    payload: SelectOrganisationRequest,
+    auth: Annotated[tuple[User, UserSession], Depends(get_current_auth)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> MembershipContextResponse:
+    user, current_session = auth
+    try:
+        principal = await MembershipService.select_organisation(
+            db,
+            user=user,
+            session=current_session,
+            organisation_id=payload.organisation_id,
+        )
+    except MembershipAccessDeniedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=exc.detail,
+        ) from exc
+    return _to_membership_response(principal.membership)
