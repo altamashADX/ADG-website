@@ -18,18 +18,36 @@ from app.services.rbac import (
     AuthorizedPrincipal,
     RbacService,
 )
+from app.services.rbac_governance import (
+    AuditRequestContext,
+    GovernanceConflictError,
+    GovernanceError,
+    GovernanceNotFoundError,
+    GovernancePermissionDeniedError,
+    GovernanceReauthRequiredError,
+    GovernanceValidationError,
+    RbacGovernanceService,
+)
 
 __all__ = [
+    "AuditRequestContext",
     "AuthService",
     "AuthSessionTokens",
     "AuthenticationError",
     "AuthorizationDeniedError",
     "AuthorizedPrincipal",
     "CurrentPrincipal",
+    "GovernanceConflictError",
+    "GovernanceError",
+    "GovernanceNotFoundError",
+    "GovernancePermissionDeniedError",
+    "GovernanceReauthRequiredError",
+    "GovernanceValidationError",
     "InvalidOrganisationHeaderError",
     "MembershipAccessDeniedError",
     "MembershipService",
     "OrganisationSelectionRequiredError",
+    "RbacGovernanceService",
     "RbacService",
     "SessionNotFoundError",
 ]

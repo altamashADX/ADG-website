@@ -7,9 +7,10 @@ from collections.abc import Sequence
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, selectinload
 
 from app.models.organisation import Organisation
+from app.models.rbac import UserRole
 from app.models.user import OrganisationMembership
 
 
@@ -64,5 +65,54 @@ class MembershipRepository:
                 OrganisationMembership.user_id == user_id,
                 OrganisationMembership.organisation_id == organisation_id,
             )
+        )
+        return (await session.execute(stmt)).scalar_one_or_none()
+
+    @staticmethod
+    async def list_for_organisation(
+        session: AsyncSession,
+        *,
+        organisation_id: uuid.UUID,
+    ) -> Sequence[OrganisationMembership]:
+        """List all memberships for an organisation with user, department, and role assignments."""
+        stmt = (
+            select(OrganisationMembership)
+            .options(
+                joinedload(OrganisationMembership.user),
+                joinedload(OrganisationMembership.department),
+                selectinload(OrganisationMembership.role_assignments).joinedload(
+                    UserRole.role
+                ),
+            )
+            .where(OrganisationMembership.organisation_id == organisation_id)
+            .order_by(
+                OrganisationMembership.created_at.asc(),
+                OrganisationMembership.id.asc(),
+            )
+        )
+        return (await session.execute(stmt)).scalars().unique().all()
+
+    @staticmethod
+    async def get_for_organisation_by_id(
+        session: AsyncSession,
+        *,
+        organisation_id: uuid.UUID,
+        membership_id: uuid.UUID,
+    ) -> OrganisationMembership | None:
+        """Load one tenant-scoped membership with fresh DB state and eager relationships."""
+        stmt = (
+            select(OrganisationMembership)
+            .options(
+                joinedload(OrganisationMembership.user),
+                joinedload(OrganisationMembership.department),
+                selectinload(OrganisationMembership.role_assignments).joinedload(
+                    UserRole.role
+                ),
+            )
+            .where(
+                OrganisationMembership.organisation_id == organisation_id,
+                OrganisationMembership.id == membership_id,
+            )
+            .execution_options(populate_existing=True)
         )
         return (await session.execute(stmt)).scalar_one_or_none()
