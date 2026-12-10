@@ -60,6 +60,7 @@ class Settings(BaseSettings):
     PASSWORD_MIN_LENGTH: int = Field(default=12, ge=10, le=128)
     LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=5, ge=1, le=100)
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1, le=3600)
+    OWNER_BOOTSTRAP_ENABLED: bool = False
 
     # Cookie & CSRF transport configuration
     COOKIE_DOMAIN: str | None = None

@@ -13,6 +13,16 @@ from app.services.membership import (
     MembershipService,
     OrganisationSelectionRequiredError,
 )
+from app.services.owner_bootstrap import (
+    BootstrapAlreadyCompletedError,
+    BootstrapConflictError,
+    BootstrapDisabledError,
+    BootstrapPrerequisiteError,
+    BootstrapReport,
+    BootstrapValidationError,
+    OwnerBootstrapError,
+    OwnerBootstrapService,
+)
 from app.services.rbac import (
     AuthorizationDeniedError,
     AuthorizedPrincipal,
@@ -36,6 +46,12 @@ __all__ = [
     "AuthenticationError",
     "AuthorizationDeniedError",
     "AuthorizedPrincipal",
+    "BootstrapAlreadyCompletedError",
+    "BootstrapConflictError",
+    "BootstrapDisabledError",
+    "BootstrapPrerequisiteError",
+    "BootstrapReport",
+    "BootstrapValidationError",
     "CurrentPrincipal",
     "GovernanceConflictError",
     "GovernanceError",
@@ -47,6 +63,8 @@ __all__ = [
     "MembershipAccessDeniedError",
     "MembershipService",
     "OrganisationSelectionRequiredError",
+    "OwnerBootstrapError",
+    "OwnerBootstrapService",
     "RbacGovernanceService",
     "RbacService",
     "SessionNotFoundError",
