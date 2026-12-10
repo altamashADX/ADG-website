@@ -78,3 +78,10 @@ class MembershipContextResponse(BaseModel):
 
 class SelectOrganisationRequest(BaseModel):
     organisation_id: uuid.UUID
+
+
+class EffectivePermissionsResponse(BaseModel):
+    organisation_id: uuid.UUID
+    membership_id: uuid.UUID
+    roles: list[str]
+    permissions: list[str]

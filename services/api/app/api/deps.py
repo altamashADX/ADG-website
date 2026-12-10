@@ -1,9 +1,11 @@
-"""FastAPI dependencies for authentication, CSRF verification, and CurrentPrincipal."""
+"""FastAPI dependencies for authentication, CSRF, CurrentPrincipal, and RBAC."""
 
 from __future__ import annotations
 
 import hmac
 import ipaddress
+import uuid
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 from urllib.parse import urlparse
 
@@ -21,6 +23,11 @@ from app.services.membership import (
     MembershipAccessDeniedError,
     MembershipService,
     OrganisationSelectionRequiredError,
+)
+from app.services.rbac import (
+    AuthorizationDeniedError,
+    AuthorizedPrincipal,
+    RbacService,
 )
 
 
@@ -173,3 +180,66 @@ async def get_current_principal(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=exc.detail,
         ) from exc
+
+
+def _parse_request_id(request: Request) -> uuid.UUID | None:
+    raw_request_id = request.headers.get("X-Request-ID")
+    if not raw_request_id:
+        return None
+    try:
+        return uuid.UUID(raw_request_id.strip())
+    except ValueError:
+        return None
+
+
+def require_permissions(
+    *required_permissions: str,
+    match_all: bool = True,
+) -> Callable[..., Awaitable[AuthorizedPrincipal]]:
+    """Return a FastAPI dependency enforcing live organisation-scoped RBAC permissions."""
+    if not required_permissions:
+        raise ValueError("require_permissions() requires at least one permission code.")
+
+    normalized_codes: list[str] = []
+    for code in required_permissions:
+        if not isinstance(code, str):
+            raise ValueError("Permission codes must be strings.")
+        stripped = code.strip()
+        if not stripped or stripped != code or stripped != stripped.lower():
+            raise ValueError(
+                f"Invalid permission code {code!r}: expected non-empty lowercase string."
+            )
+        normalized_codes.append(stripped)
+
+    deduplicated_codes = tuple(dict.fromkeys(normalized_codes))
+
+    async def _authorize_principal(
+        request: Request,
+        principal: Annotated[CurrentPrincipal, Depends(get_current_principal)],
+        db: Annotated[AsyncSession, Depends(get_db_session)],
+    ) -> AuthorizedPrincipal:
+        try:
+            return await RbacService.authorize(
+                db,
+                principal=principal,
+                required_permissions=deduplicated_codes,
+                match_all=match_all,
+            )
+        except AuthorizationDeniedError as exc:
+            await RbacService.record_permission_denied_audit(
+                principal=principal,
+                required_permissions=exc.required_permissions,
+                match_all=exc.match_all,
+                granted_roles=exc.granted_roles,
+                method=request.method,
+                path=request.url.path,
+                request_id=_parse_request_id(request),
+                ip_address=extract_client_ip(request),
+                user_agent=request.headers.get("User-Agent"),
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=exc.detail,
+            ) from exc
+
+    return _authorize_principal

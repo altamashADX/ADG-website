@@ -21,6 +21,7 @@ from app.models.session import UserSession
 from app.models.user import OrganisationMembership, User
 from app.schemas.auth import (
     DepartmentSummary,
+    EffectivePermissionsResponse,
     LoginRequest,
     LogoutResponse,
     MembershipContextResponse,
@@ -42,6 +43,7 @@ from app.services.membership import (
     MembershipAccessDeniedError,
     MembershipService,
 )
+from app.services.rbac import RbacService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -407,3 +409,24 @@ async def select_organisation(
             detail=exc.detail,
         ) from exc
     return _to_membership_response(principal.membership)
+
+
+@router.get(
+    "/permissions",
+    response_model=EffectivePermissionsResponse,
+    summary="Return effective RBAC roles and permissions for active organisation context",
+)
+async def get_effective_permissions(
+    principal: Annotated[CurrentPrincipal, Depends(get_current_principal)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> EffectivePermissionsResponse:
+    authorized = await RbacService.resolve_authorized_principal(
+        db,
+        principal=principal,
+    )
+    return EffectivePermissionsResponse(
+        organisation_id=authorized.principal.organisation.id,
+        membership_id=authorized.principal.membership.id,
+        roles=list(authorized.roles),
+        permissions=sorted(authorized.permissions),
+    )
