@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     ENVIRONMENT: Literal["development", "staging", "production"] = "development"
     DEBUG: bool = False
     ENABLE_API_DOCS: bool = True
+    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    LOG_FORMAT: Literal["json", "text"] = "json"
     CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
 
     # Database configuration (optional at import/startup until DB access)
@@ -60,6 +62,10 @@ class Settings(BaseSettings):
     PASSWORD_MIN_LENGTH: int = Field(default=12, ge=10, le=128)
     LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=5, ge=1, le=100)
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1, le=3600)
+    REFRESH_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=20, ge=1, le=500)
+    REFRESH_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1, le=3600)
+    AUDIT_LOG_DEFAULT_LIMIT: int = Field(default=50, ge=1, le=200)
+    AUDIT_LOG_MAX_LIMIT: int = Field(default=200, ge=1, le=500)
     OWNER_BOOTSTRAP_ENABLED: bool = False
 
     # Cookie & CSRF transport configuration
@@ -121,7 +127,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_security_invariants(self) -> "Settings":
-        """Enforce cookie and production security invariants."""
+        """Enforce cookie, pagination, and production security invariants."""
+        if self.AUDIT_LOG_DEFAULT_LIMIT > self.AUDIT_LOG_MAX_LIMIT:
+            raise ValueError(
+                "AUDIT_LOG_DEFAULT_LIMIT must not exceed AUDIT_LOG_MAX_LIMIT."
+            )
         if self.COOKIE_SAMESITE == "none" and not self.COOKIE_SECURE:
             raise ValueError(
                 "COOKIE_SECURE must be True when COOKIE_SAMESITE is set to 'none'."

@@ -4,49 +4,45 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Mapping, Sequence
+from datetime import datetime
 from typing import Any, Literal
 
-from sqlalchemy import desc, select
+from sqlalchemy import ColumnElement, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import load_only, selectinload
 
+from app.core.logging import sanitize_log_value
 from app.models.audit import AuditLog
+from app.models.user import OrganisationMembership, User
 
 ActorType = Literal["user", "system", "worker"]
 
 _VALID_ACTOR_TYPES: frozenset[str] = frozenset({"user", "system", "worker"})
-_SENSITIVE_METADATA_KEYS: frozenset[str] = frozenset(
-    {
-        "password",
-        "password_hash",
-        "passwd",
-        "secret",
-        "client_secret",
-        "token",
-        "access_token",
-        "refresh_token",
-        "id_token",
-        "api_key",
-        "authorization",
-        "cookie",
-        "private_key",
-    }
-)
 
 
-def _sanitize_value(value: Any) -> Any:
-    """Recursively redact sensitive keys from metadata payloads."""
-    if isinstance(value, Mapping):
-        sanitized: dict[str, Any] = {}
-        for key, item in value.items():
-            key_str = str(key)
-            if key_str.lower() in _SENSITIVE_METADATA_KEYS:
-                sanitized[key_str] = "[REDACTED]"
-            else:
-                sanitized[key_str] = _sanitize_value(item)
-        return sanitized
-    if isinstance(value, (list, tuple)):
-        return [_sanitize_value(item) for item in value]
-    return value
+def sanitize_audit_metadata(value: Any) -> Any:
+    """Recursively redact sensitive keys/values across nested dicts and lists."""
+    sanitized = sanitize_log_value(value)
+    return sanitized if isinstance(sanitized, dict) else {}
+
+
+def _actor_load_options():
+    """Load only non-credential actor identity fields alongside an audit entry."""
+    return (
+        selectinload(AuditLog.actor_membership)
+        .load_only(
+            OrganisationMembership.id,
+            OrganisationMembership.organisation_id,
+            OrganisationMembership.user_id,
+            OrganisationMembership.status,
+        )
+        .selectinload(OrganisationMembership.user)
+        .load_only(
+            User.id,
+            User.full_name,
+            User.email,
+        )
+    )
 
 
 class AuditLogRepository:
@@ -80,7 +76,7 @@ class AuditLogRepository:
                 "actor_membership_id must be None when actor_type is 'system' or 'worker'."
             )
 
-        clean_metadata = _sanitize_value(dict(metadata)) if metadata else {}
+        clean_metadata = sanitize_audit_metadata(dict(metadata)) if metadata else {}
 
         entry = AuditLog(
             organisation_id=organisation_id,
@@ -114,6 +110,79 @@ class AuditLogRepository:
         return result.scalar_one_or_none()
 
     @staticmethod
+    async def get_by_id_with_actor(
+        session: AsyncSession,
+        *,
+        organisation_id: uuid.UUID,
+        audit_id: uuid.UUID,
+    ) -> AuditLog | None:
+        """Fetch one audit log entry with safe actor summary, strictly tenant-scoped."""
+        stmt = (
+            select(AuditLog)
+            .where(
+                AuditLog.organisation_id == organisation_id,
+                AuditLog.id == audit_id,
+            )
+            .options(_actor_load_options())
+        )
+        result = await session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    @staticmethod
+    async def list_filtered(
+        session: AsyncSession,
+        *,
+        organisation_id: uuid.UUID,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
+        actor_membership_id: uuid.UUID | None = None,
+        actor_type: ActorType | None = None,
+        action: str | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        request_id: uuid.UUID | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[Sequence[AuditLog], int]:
+        """List audit events for a single organisation with filters, count & safe actor info."""
+        filters: list[ColumnElement[bool]] = [
+            AuditLog.organisation_id == organisation_id
+        ]
+        if date_from is not None:
+            filters.append(AuditLog.created_at >= date_from)
+        if date_to is not None:
+            filters.append(AuditLog.created_at <= date_to)
+        if actor_membership_id is not None:
+            filters.append(AuditLog.actor_membership_id == actor_membership_id)
+        if actor_type is not None:
+            filters.append(AuditLog.actor_type == actor_type)
+        if action is not None:
+            filters.append(AuditLog.action == action)
+        if entity_type is not None:
+            filters.append(AuditLog.entity_type == entity_type)
+        if entity_id is not None:
+            filters.append(AuditLog.entity_id == entity_id)
+        if request_id is not None:
+            filters.append(AuditLog.request_id == request_id)
+
+        count_stmt = select(func.count(AuditLog.id)).where(*filters)
+        total = int((await session.execute(count_stmt)).scalar_one())
+
+        if total == 0 or offset >= total:
+            return (), total
+
+        items_stmt = (
+            select(AuditLog)
+            .where(*filters)
+            .options(_actor_load_options())
+            .order_by(desc(AuditLog.created_at), desc(AuditLog.id))
+            .limit(limit)
+            .offset(offset)
+        )
+        items = (await session.execute(items_stmt)).scalars().all()
+        return items, total
+
+    @staticmethod
     async def list_by_organisation(
         session: AsyncSession,
         *,
@@ -125,7 +194,7 @@ class AuditLogRepository:
         stmt = (
             select(AuditLog)
             .where(AuditLog.organisation_id == organisation_id)
-            .order_by(desc(AuditLog.created_at))
+            .order_by(desc(AuditLog.created_at), desc(AuditLog.id))
             .limit(limit)
             .offset(offset)
         )
@@ -150,7 +219,7 @@ class AuditLogRepository:
                 AuditLog.entity_type == entity_type,
                 AuditLog.entity_id == entity_id,
             )
-            .order_by(desc(AuditLog.created_at))
+            .order_by(desc(AuditLog.created_at), desc(AuditLog.id))
             .limit(limit)
             .offset(offset)
         )

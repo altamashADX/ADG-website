@@ -1,5 +1,14 @@
 """Application service package."""
 
+from app.services.audit_log import (
+    AUDIT_LOG_ACCESSED_ACTION,
+    AuditLogAccessAuditError,
+    AuditLogNotFoundError,
+    AuditLogQueryFilters,
+    AuditLogService,
+    AuditLogServiceError,
+    AuditLogValidationError,
+)
 from app.services.auth import (
     AuthService,
     AuthSessionTokens,
@@ -40,6 +49,13 @@ from app.services.rbac_governance import (
 )
 
 __all__ = [
+    "AUDIT_LOG_ACCESSED_ACTION",
+    "AuditLogAccessAuditError",
+    "AuditLogNotFoundError",
+    "AuditLogQueryFilters",
+    "AuditLogService",
+    "AuditLogServiceError",
+    "AuditLogValidationError",
     "AuditRequestContext",
     "AuthService",
     "AuthSessionTokens",

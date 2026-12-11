@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import logging
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -27,6 +28,8 @@ from app.models.session import UserSession
 from app.models.user import User
 from app.repositories.session import SessionRepository
 from app.repositories.user import UserRepository
+
+security_logger = logging.getLogger("app.security")
 
 # Precomputed dummy Argon2id hash to equalise timing when an unknown email is submitted
 _DUMMY_ARGON2_HASH: str = hash_password(
@@ -91,6 +94,19 @@ class AuthService:
             or not user.is_active
             or not user.is_verified
         ):
+            reason = (
+                "unknown_user"
+                if user is None or user.password_hash is None
+                else ("invalid_password" if not password_ok else "account_ineligible")
+            )
+            security_logger.warning(
+                "auth.login.failed",
+                extra={
+                    "event": "auth.login.failed",
+                    "reason": reason,
+                    "user_id": str(user.id) if user is not None else None,
+                },
+            )
             raise AuthenticationError("Invalid email or password.")
 
         upgraded_hash = (
@@ -131,6 +147,15 @@ class AuthService:
         )
         csrf_token = generate_csrf_token()
         await db.commit()
+        security_logger.info(
+            "auth.login.succeeded",
+            extra={
+                "event": "auth.login.succeeded",
+                "user_id": str(user.id),
+                "session_id": str(user_session.id),
+                "token_family_id": str(token_family_id),
+            },
+        )
 
         return AuthSessionTokens(
             user=user,
@@ -158,11 +183,23 @@ class AuthService:
             session_id, secret_part = parse_refresh_token(raw_refresh_token)
             incoming_hash = hash_refresh_secret(secret_part, settings=cfg)
         except TokenValidationError as exc:
+            security_logger.warning(
+                "auth.refresh.failed",
+                extra={"event": "auth.refresh.failed", "reason": "malformed_token"},
+            )
             raise AuthenticationError("Invalid or expired session.") from exc
 
         # Row-level lock prevents concurrent rotation races
         user_session = await SessionRepository.get_by_id_for_update(db, session_id)
         if user_session is None:
+            security_logger.warning(
+                "auth.refresh.failed",
+                extra={
+                    "event": "auth.refresh.failed",
+                    "reason": "session_not_found",
+                    "session_id": str(session_id),
+                },
+            )
             raise AuthenticationError("Invalid or expired session.")
 
         matches_current = hmac.compare_digest(
@@ -176,17 +213,35 @@ class AuthService:
 
         # Reuse detection: previously valid rotated token replayed, or revoked current token replayed
         if matches_rotated or (matches_current and user_session.revoked_at is not None):
-            await SessionRepository.revoke_token_family(
+            revoked_count = await SessionRepository.revoke_token_family(
                 db,
                 token_family_id=user_session.token_family_id,
                 reason="refresh_token_reuse_detected",
                 now=now,
             )
             await db.commit()
+            security_logger.warning(
+                "auth.refresh.reuse_detected",
+                extra={
+                    "event": "auth.refresh.reuse_detected",
+                    "user_id": str(user_session.user_id),
+                    "session_id": str(user_session.id),
+                    "token_family_id": str(user_session.token_family_id),
+                    "revoked_sessions": revoked_count,
+                },
+            )
             raise AuthenticationError("Invalid or expired session.")
 
         # Unknown / guessed secret: reject without revoking the legitimate active session
         if not matches_current:
+            security_logger.warning(
+                "auth.refresh.failed",
+                extra={
+                    "event": "auth.refresh.failed",
+                    "reason": "invalid_secret",
+                    "session_id": str(user_session.id),
+                },
+            )
             raise AuthenticationError("Invalid or expired session.")
 
         if user_session.expires_at <= now:
@@ -197,6 +252,15 @@ class AuthService:
                 now=now,
             )
             await db.commit()
+            security_logger.warning(
+                "auth.refresh.failed",
+                extra={
+                    "event": "auth.refresh.failed",
+                    "reason": "session_expired",
+                    "user_id": str(user_session.user_id),
+                    "session_id": str(user_session.id),
+                },
+            )
             raise AuthenticationError("Invalid or expired session.")
 
         user = await UserRepository.get_by_id(db, user_session.user_id)
@@ -213,6 +277,15 @@ class AuthService:
                 now=now,
             )
             await db.commit()
+            security_logger.warning(
+                "auth.refresh.failed",
+                extra={
+                    "event": "auth.refresh.failed",
+                    "reason": "user_or_token_version_invalid",
+                    "user_id": str(user_session.user_id),
+                    "session_id": str(user_session.id),
+                },
+            )
             raise AuthenticationError("Invalid or expired session.")
 
         new_raw_refresh, new_secret = generate_refresh_token(user_session.id)
@@ -238,6 +311,15 @@ class AuthService:
         )
         csrf_token = generate_csrf_token()
         await db.commit()
+        security_logger.info(
+            "auth.refresh.succeeded",
+            extra={
+                "event": "auth.refresh.succeeded",
+                "user_id": str(user.id),
+                "session_id": str(user_session.id),
+                "token_family_id": str(user_session.token_family_id),
+            },
+        )
 
         return AuthSessionTokens(
             user=user,
@@ -303,6 +385,14 @@ class AuthService:
             now=now,
         )
         await db.commit()
+        security_logger.info(
+            "auth.logout.succeeded",
+            extra={
+                "event": "auth.logout.succeeded",
+                "user_id": str(user_id),
+                "session_id": str(session_id),
+            },
+        )
 
     @staticmethod
     async def logout_all_sessions(
@@ -319,6 +409,14 @@ class AuthService:
             now=now,
         )
         await db.commit()
+        security_logger.info(
+            "auth.logout_all.succeeded",
+            extra={
+                "event": "auth.logout_all.succeeded",
+                "user_id": str(user_id),
+                "revoked_sessions": revoked_count,
+            },
+        )
         return revoked_count
 
     @staticmethod

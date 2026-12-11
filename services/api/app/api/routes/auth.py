@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Annotated
 
@@ -15,7 +16,7 @@ from app.api.deps import (
     get_current_principal,
 )
 from app.core.config import Settings, get_settings
-from app.core.rate_limit import login_rate_limiter
+from app.core.rate_limit import login_rate_limiter, refresh_rate_limiter
 from app.db.session import get_db_session
 from app.models.session import UserSession
 from app.models.user import OrganisationMembership, User
@@ -46,6 +47,21 @@ from app.services.membership import (
 from app.services.rbac import RbacService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+security_logger = logging.getLogger("app.security")
+
+
+def _extract_refresh_session_rate_key(raw_refresh: str | None) -> str | None:
+    """Extract session UUID prefix cleanly for pre-lock rate limiting without DB lookup."""
+    if not raw_refresh:
+        return None
+    session_str, sep, _ = raw_refresh[:64].partition(".")
+    if not sep:
+        return None
+    try:
+        parsed_sid = uuid.UUID(session_str)
+    except ValueError:
+        return None
+    return f"refresh:sid:{parsed_sid}"
 
 
 def _to_membership_response(
@@ -150,12 +166,20 @@ async def login(
     ip_key = f"login:ip:{client_ip or 'unknown'}"
     account_key = f"login:acct:{client_ip or 'unknown'}:{payload.email.strip().lower()}"
 
-    allowed, retry_after = login_rate_limiter.check_and_record(
+    allowed, retry_after = await login_rate_limiter.check_and_record(
         [ip_key, account_key],
         max_attempts=settings.LOGIN_RATE_LIMIT_MAX_ATTEMPTS,
         window_seconds=settings.LOGIN_RATE_LIMIT_WINDOW_SECONDS,
     )
     if not allowed:
+        security_logger.warning(
+            "auth.login.rate_limited",
+            extra={
+                "event": "auth.login.rate_limited",
+                "client_ip": client_ip or "unknown",
+                "retry_after": retry_after,
+            },
+        )
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many authentication attempts. Please try again later.",
@@ -201,12 +225,45 @@ async def refresh_tokens(
     settings: Annotated[Settings, Depends(get_settings)],
     payload: RefreshRequest | None = Body(default=None),
 ) -> TokenResponse:
+    client_ip = extract_client_ip(request)
     raw_refresh = (
         payload.refresh_token
         if payload and payload.refresh_token
         else request.cookies.get(settings.REFRESH_COOKIE_NAME)
     )
-    if not raw_refresh:
+    rate_keys = [f"refresh:ip:{client_ip or 'unknown'}"]
+    session_rate_key = _extract_refresh_session_rate_key(raw_refresh)
+    if session_rate_key is not None:
+        rate_keys.append(session_rate_key)
+
+    # Enforce IP and session-ID limits BEFORE any database session row lock
+    allowed, retry_after = await refresh_rate_limiter.check_and_record(
+        rate_keys,
+        max_attempts=settings.REFRESH_RATE_LIMIT_MAX_ATTEMPTS,
+        window_seconds=settings.REFRESH_RATE_LIMIT_WINDOW_SECONDS,
+    )
+    if not allowed:
+        security_logger.warning(
+            "auth.refresh.rate_limited",
+            extra={
+                "event": "auth.refresh.rate_limited",
+                "client_ip": client_ip or "unknown",
+                "has_session_id": session_rate_key is not None,
+                "retry_after": retry_after,
+            },
+        )
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many authentication attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    if not raw_refresh or len(raw_refresh) > 512:
+        reason = "missing_token" if not raw_refresh else "oversized_token"
+        security_logger.warning(
+            "auth.refresh.failed",
+            extra={"event": "auth.refresh.failed", "reason": reason},
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired session.",
@@ -217,7 +274,7 @@ async def refresh_tokens(
         tokens = await AuthService.refresh(
             db,
             raw_refresh_token=raw_refresh,
-            ip_address=extract_client_ip(request),
+            ip_address=client_ip,
             user_agent=request.headers.get("User-Agent"),
             settings=settings,
         )

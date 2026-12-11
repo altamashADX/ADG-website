@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
@@ -14,6 +15,7 @@ from app.api.deps import (
     extract_client_ip,
     require_permissions,
 )
+from app.core.config import Settings, get_settings
 from app.db.session import get_db_session
 from app.schemas.admin import (
     AssignRoleRequest,
@@ -26,6 +28,15 @@ from app.schemas.admin import (
     RolePermissionsUpdateRequest,
     RoleResponse,
     RoleUpdateRequest,
+)
+from app.schemas.audit import AuditLogItemResponse, AuditLogListResponse
+from app.services.audit_log import (
+    AuditLogAccessAuditError,
+    AuditLogNotFoundError,
+    AuditLogQueryFilters,
+    AuditLogService,
+    AuditLogServiceError,
+    AuditLogValidationError,
 )
 from app.services.rbac import AuthorizedPrincipal
 from app.services.rbac_governance import (
@@ -278,3 +289,86 @@ async def update_membership_status(
         )
     except GovernanceError as exc:
         raise _raise_http_for_governance_error(exc) from exc
+
+
+def _raise_http_for_audit_error(exc: AuditLogServiceError) -> HTTPException:
+    if isinstance(exc, AuditLogValidationError):
+        return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=exc.detail)
+    if isinstance(exc, AuditLogNotFoundError):
+        return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=exc.detail)
+    if isinstance(exc, AuditLogAccessAuditError):
+        return HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal server error.",
+        )
+    return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=exc.detail)
+
+
+@router.get(
+    "/audit-logs",
+    response_model=AuditLogListResponse,
+    summary="List read-only audit log entries for active organisation",
+)
+async def list_audit_logs(
+    authorized: Annotated[
+        AuthorizedPrincipal,
+        Depends(require_permissions("administration.audit_log.read")),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    actor_membership_id: uuid.UUID | None = Query(default=None),
+    actor_type: Literal["user", "system", "worker"] | None = Query(default=None),
+    action: str | None = Query(default=None, min_length=1, max_length=120),
+    entity_type: str | None = Query(default=None, min_length=1, max_length=80),
+    entity_id: str | None = Query(default=None, min_length=1, max_length=64),
+    request_id: uuid.UUID | None = Query(default=None),
+    limit: int | None = Query(default=None, ge=1, le=500),
+    offset: int = Query(default=0, ge=0, le=1_000_000),
+) -> AuditLogListResponse:
+    try:
+        return await AuditLogService.list_audit_logs(
+            db,
+            authorized=authorized,
+            filters=AuditLogQueryFilters(
+                date_from=date_from,
+                date_to=date_to,
+                actor_membership_id=actor_membership_id,
+                actor_type=actor_type,
+                action=action,
+                entity_type=entity_type,
+                entity_id=entity_id,
+                request_id=request_id,
+                limit=limit,
+                offset=offset,
+            ),
+            settings=settings,
+        )
+    except AuditLogServiceError as exc:
+        raise _raise_http_for_audit_error(exc) from exc
+
+
+@router.get(
+    "/audit-logs/{audit_id}",
+    response_model=AuditLogItemResponse,
+    summary="Inspect a single audit log entry within active organisation",
+)
+async def get_audit_log_detail(
+    request: Request,
+    audit_id: uuid.UUID,
+    authorized: Annotated[
+        AuthorizedPrincipal,
+        Depends(require_permissions("administration.audit_log.read")),
+    ],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+) -> AuditLogItemResponse:
+    try:
+        return await AuditLogService.get_audit_log_detail(
+            db,
+            authorized=authorized,
+            audit_id=audit_id,
+            audit_ctx=_build_audit_context(request),
+        )
+    except AuditLogServiceError as exc:
+        raise _raise_http_for_audit_error(exc) from exc

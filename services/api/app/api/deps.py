@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hmac
 import ipaddress
+import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from typing import Annotated
@@ -13,6 +14,7 @@ from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
+from app.core.logging import bind_tenant_context
 from app.db.session import get_db_session
 from app.models.session import UserSession
 from app.models.user import User
@@ -29,6 +31,8 @@ from app.services.rbac import (
     AuthorizedPrincipal,
     RbacService,
 )
+
+security_logger = logging.getLogger("app.security")
 
 
 def extract_client_ip(request: Request) -> str | None:
@@ -127,6 +131,10 @@ async def get_current_auth(
         token = request.cookies.get(settings.ACCESS_COOKIE_NAME)
 
     if not token:
+        security_logger.warning(
+            "auth.token.missing",
+            extra={"event": "auth.token.missing"},
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Not authenticated.",
@@ -140,6 +148,10 @@ async def get_current_auth(
             settings=settings,
         )
     except AuthenticationError as exc:
+        security_logger.warning(
+            "auth.token.rejected",
+            extra={"event": "auth.token.rejected"},
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=exc.detail,
@@ -164,25 +176,55 @@ async def get_current_principal(
     header_org_id = request.headers.get("X-Organisation-ID")
 
     try:
-        return await MembershipService.resolve_principal(
+        principal = await MembershipService.resolve_principal(
             db,
             user=user,
             session=user_session,
             header_organisation_id=header_org_id,
         )
     except (InvalidOrganisationHeaderError, OrganisationSelectionRequiredError) as exc:
+        security_logger.warning(
+            "membership.context.invalid",
+            extra={
+                "event": "membership.context.invalid",
+                "reason": type(exc).__name__,
+            },
+        )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=exc.detail,
         ) from exc
     except MembershipAccessDeniedError as exc:
+        security_logger.warning(
+            "membership.context.denied",
+            extra={
+                "event": "membership.context.denied",
+                "reason": type(exc).__name__,
+            },
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=exc.detail,
         ) from exc
 
+    bind_tenant_context(
+        organisation_id=principal.organisation.id,
+        actor_membership_id=principal.membership.id,
+    )
+    return principal
+
 
 def _parse_request_id(request: Request) -> uuid.UUID | None:
+    state = getattr(request, "state", None)
+    state_req_id = getattr(state, "request_id", None) if state is not None else None
+    if isinstance(state_req_id, uuid.UUID):
+        return state_req_id
+    if isinstance(state_req_id, str):
+        try:
+            return uuid.UUID(state_req_id.strip())
+        except ValueError:
+            pass
+
     raw_request_id = request.headers.get("X-Request-ID")
     if not raw_request_id:
         return None
@@ -226,6 +268,15 @@ def require_permissions(
                 match_all=match_all,
             )
         except AuthorizationDeniedError as exc:
+            resolved_request_id = _parse_request_id(request)
+            security_logger.warning(
+                "rbac.permission.denied",
+                extra={
+                    "event": "rbac.permission.denied",
+                    "required_permissions": list(exc.required_permissions),
+                    "granted_roles": list(exc.granted_roles),
+                },
+            )
             await RbacService.record_permission_denied_audit(
                 principal=principal,
                 required_permissions=exc.required_permissions,
@@ -233,7 +284,7 @@ def require_permissions(
                 granted_roles=exc.granted_roles,
                 method=request.method,
                 path=request.url.path,
-                request_id=_parse_request_id(request),
+                request_id=resolved_request_id,
                 ip_address=extract_client_ip(request),
                 user_agent=request.headers.get("User-Agent"),
             )
