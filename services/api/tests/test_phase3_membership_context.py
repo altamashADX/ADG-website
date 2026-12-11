@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterator
 from datetime import datetime, timezone
 
 import pytest
@@ -17,9 +18,17 @@ from app.main import create_app
 from app.models.organisation import Department, Organisation
 from app.models.session import UserSession
 from app.models.user import OrganisationMembership, User
+from tests.disposable_db import managed_disposable_database
 
 _TEST_JWT_SECRET = "phase3-test-jwt-secret-key-at-least-32-chars-long"
 _TEST_PASSWORD = "Phase3!StrongPassword#2026"
+
+
+@pytest.fixture(scope="module")
+def phase3_disposable_db() -> Iterator[str]:
+    """Provide a seeded disposable PostgreSQL test database for Phase 3."""
+    with managed_disposable_database("phase3", seed=True) as test_db_url:
+        yield test_db_url
 
 
 @pytest.fixture
@@ -28,13 +37,14 @@ def anyio_backend() -> str:
 
 
 @pytest.fixture
-async def phase3_env(monkeypatch: pytest.MonkeyPatch):
+async def phase3_env(phase3_disposable_db: str, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("DATABASE_URL", phase3_disposable_db)
     monkeypatch.setenv("JWT_SECRET_KEY", _TEST_JWT_SECRET)
     get_settings.cache_clear()
     login_rate_limiter.reset()
     await dispose_engine()
     try:
-        yield
+        yield phase3_disposable_db
     finally:
         await dispose_engine()
         login_rate_limiter.reset()

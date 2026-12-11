@@ -11,29 +11,24 @@ import getpass
 import io
 import logging
 import os
-import re
 import subprocess
 import sys
 import uuid
 import warnings
 from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import delete, or_, select, text
+from sqlalchemy import delete, or_, select
 from sqlalchemy.engine import URL, make_url
-from sqlalchemy.exc import DBAPIError, ProgrammingError
-from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.cli import bootstrap_owner as bootstrap_cli
 from app.core.config import Settings, get_settings
 from app.core.rate_limit import login_rate_limiter
 from app.core.security import hash_password, verify_password
 from app.db.seed.catalog import GLOBAL_PERMISSIONS
-from app.db.seed.foundation import seed_foundation
 from app.db.session import dispose_engine, get_session_factory
 from app.main import create_app
 from app.models.audit import AuditLog
@@ -51,191 +46,33 @@ from app.services.owner_bootstrap import (
     BootstrapValidationError,
     OwnerBootstrapService,
 )
+from tests.disposable_db import (
+    create_disposable_db as _create_disposable_db_only,
+    database_exists as _database_exists,
+    drop_disposable_db as _drop_disposable_db,
+    managed_disposable_database,
+    open_cloned_disposable_database,
+    url_to_str as _url_to_str,
+    validate_disposable_test_db_url as _validate_disposable_test_db_url,
+)
 
 _TEST_JWT_SECRET = "phase6-test-jwt-secret-key-at-least-32-chars-long"
 _TEST_PASSWORD = "Phase6!OwnerStrongPassword#2026"
-_SAFE_DB_NAME_RE = re.compile(r"^[A-Za-z0-9_]+$")
-_PROTECTED_DB_NAMES: frozenset[str] = frozenset({"adx_os", "postgres", "template0", "template1"})
 
 
-def _validate_disposable_test_db_url(
-    candidate_url: URL,
-    *,
-    primary_url: URL,
-    environment: str,
-) -> str:
-    """Enforce safeguards preventing tests from targeting dev, prod, or foreign servers."""
-    if environment == "production":
-        raise RuntimeError("Phase 6 bootstrap tests must never run under ENVIRONMENT=production.")
-
-    if candidate_url.drivername != primary_url.drivername:
-        raise RuntimeError(
-            f"Test database driver {candidate_url.drivername!r} does not match configured driver {primary_url.drivername!r}."
-        )
-    if (candidate_url.host or "").lower() != (primary_url.host or "").lower():
-        raise RuntimeError(
-            "Test database host does not match the configured primary database server; refusing to proceed."
-        )
-    if candidate_url.port != primary_url.port:
-        raise RuntimeError(
-            "Test database port does not match the configured primary database server; refusing to proceed."
-        )
-
-    db_name = candidate_url.database or ""
-    if not _SAFE_DB_NAME_RE.fullmatch(db_name):
-        raise RuntimeError(f"Unsafe test database identifier: {db_name!r}")
-
-    lowered = db_name.lower()
-    if lowered in _PROTECTED_DB_NAMES:
-        raise RuntimeError(
-            f"Refusing to run destructive Phase 6 tests against protected DB {db_name!r}."
-        )
-    if primary_url.database and lowered == primary_url.database.lower():
-        raise RuntimeError(
-            f"Test database {db_name!r} matches configured primary database; refusing to proceed."
-        )
-    if not (lowered.endswith("_test") or "_test_" in lowered):
-        raise RuntimeError(
-            f"Disposable test database name {db_name!r} must include '_test_' or end with '_test'."
-        )
-    return db_name
-
-
-async def _database_exists(*, maintenance_url: URL, db_name: str) -> bool:
-    admin_engine = create_async_engine(
-        maintenance_url.render_as_string(hide_password=False),
-        isolation_level="AUTOCOMMIT",
-    )
-    try:
-        async with admin_engine.connect() as conn:
-            found = (
-                await conn.execute(
-                    text("SELECT 1 FROM pg_database WHERE datname = :name"),
-                    {"name": db_name},
-                )
-            ).scalar_one_or_none()
-            return found is not None
-    finally:
-        await admin_engine.dispose()
-
-
-async def _create_disposable_db_only(*, maintenance_url: URL, db_name: str) -> None:
-    """Create a fresh disposable database without dropping any pre-existing database."""
-    admin_engine = create_async_engine(
-        maintenance_url.render_as_string(hide_password=False),
-        isolation_level="AUTOCOMMIT",
-    )
-    try:
-        async with admin_engine.connect() as conn:
-            try:
-                await conn.execute(text(f'CREATE DATABASE "{db_name}"'))
-            except (ProgrammingError, DBAPIError) as exc:
-                orig_name = type(getattr(exc, "orig", exc)).__name__
-                if "DuplicateDatabase" in orig_name or "already exists" in str(exc).lower():
-                    raise RuntimeError(
-                        f"Disposable test database {db_name!r} already exists; refusing to overwrite or drop an existing database."
-                    ) from exc
-                raise
-    finally:
-        await admin_engine.dispose()
-
-
-async def _migrate_and_seed_disposable_db(
-    *,
-    test_db_url: URL,
-    api_root: str,
-) -> None:
-    test_url_str = _url_to_str(test_db_url)
-    mig_env = os.environ.copy()
-    mig_env["DATABASE_URL"] = test_url_str
-    proc = await asyncio.to_thread(
-        subprocess.run,
-        [sys.executable, "-m", "alembic", "upgrade", "head"],
-        cwd=api_root,
-        env=mig_env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"Alembic upgrade failed on disposable test DB: {proc.stderr}")
-
-    prev_db_env = os.environ.get("DATABASE_URL")
-    os.environ["DATABASE_URL"] = test_url_str
-    get_settings.cache_clear()
-    await dispose_engine()
-    try:
-        session_factory = get_session_factory()
-        async with session_factory() as db:
-            async with db.begin():
-                await seed_foundation(db)
-    finally:
-        await dispose_engine()
-        if prev_db_env is None:
-            os.environ.pop("DATABASE_URL", None)
-        else:
-            os.environ["DATABASE_URL"] = prev_db_env
-        get_settings.cache_clear()
-
-
-async def _drop_disposable_db(*, maintenance_url: URL, db_name: str) -> None:
-    admin_engine = create_async_engine(
-        maintenance_url.render_as_string(hide_password=False),
-        isolation_level="AUTOCOMMIT",
-    )
-    try:
-        async with admin_engine.connect() as conn:
-            await conn.execute(text(f'DROP DATABASE IF EXISTS "{db_name}" WITH (FORCE)'))
-    finally:
-        await admin_engine.dispose()
-
-
-def _url_to_str(url: URL) -> str:
-    return url.render_as_string(hide_password=False)
-
-
-@contextmanager
 def _managed_disposable_database(
     *,
     base_settings: Settings,
     explicit_test_url: str | None = None,
     api_root: str | None = None,
-) -> Iterator[str]:
-    """Create, migrate, seed, yield, and reliably drop only a fixture-created test database."""
-    if not base_settings.DATABASE_URL:
-        raise RuntimeError("DATABASE_URL must be configured to derive a disposable test database.")
-
-    base_url = make_url(base_settings.DATABASE_URL)
-    if explicit_test_url:
-        test_url = make_url(explicit_test_url)
-    else:
-        base_prefix = base_url.database or "adx_os"
-        test_url = base_url.set(database=f"{base_prefix}_phase6_test_{uuid.uuid4().hex[:12]}")
-
-    db_name = _validate_disposable_test_db_url(
-        test_url,
-        primary_url=base_url,
-        environment=base_settings.ENVIRONMENT,
+):
+    return managed_disposable_database(
+        "phase6",
+        base_settings=base_settings,
+        explicit_test_url=explicit_test_url,
+        api_root=api_root,
+        seed=True,
     )
-    maintenance_url = test_url.set(database="postgres")
-    resolved_api_root = api_root or str(Path(__file__).resolve().parents[1])
-
-    created_by_fixture = False
-    try:
-        asyncio.run(_create_disposable_db_only(maintenance_url=maintenance_url, db_name=db_name))
-        created_by_fixture = True
-        asyncio.run(
-            _migrate_and_seed_disposable_db(
-                test_db_url=test_url,
-                api_root=resolved_api_root,
-            )
-        )
-        yield _url_to_str(test_url)
-    finally:
-        asyncio.run(dispose_engine())
-        if created_by_fixture:
-            asyncio.run(_drop_disposable_db(maintenance_url=maintenance_url, db_name=db_name))
-        get_settings.cache_clear()
 
 
 @pytest.fixture(scope="module")
@@ -260,18 +97,27 @@ async def phase6_env(
     phase6_disposable_db: str,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    monkeypatch.setenv("DATABASE_URL", phase6_disposable_db)
-    monkeypatch.setenv("JWT_SECRET_KEY", _TEST_JWT_SECRET)
-    monkeypatch.delenv("OWNER_BOOTSTRAP_ENABLED", raising=False)
-    get_settings.cache_clear()
-    login_rate_limiter.reset()
-    await dispose_engine()
+    clone_url_str: str | None = None
+    clone_db_name: str | None = None
+    maintenance_url: URL | None = None
     try:
-        yield phase6_disposable_db
+        clone_url_str, clone_db_name, maintenance_url = await open_cloned_disposable_database(
+            phase6_disposable_db,
+            clone_prefix="p6",
+        )
+        monkeypatch.setenv("DATABASE_URL", clone_url_str)
+        monkeypatch.setenv("JWT_SECRET_KEY", _TEST_JWT_SECRET)
+        monkeypatch.delenv("OWNER_BOOTSTRAP_ENABLED", raising=False)
+        get_settings.cache_clear()
+        login_rate_limiter.reset()
+        await dispose_engine()
+        yield clone_url_str
     finally:
         await dispose_engine()
         login_rate_limiter.reset()
         get_settings.cache_clear()
+        if clone_db_name is not None and maintenance_url is not None:
+            await _drop_disposable_db(maintenance_url=maintenance_url, db_name=clone_db_name)
 
 
 async def _cleanup_adg_bootstrap_artifacts(
@@ -292,14 +138,6 @@ async def _cleanup_adg_bootstrap_artifacts(
 
     session_factory = get_session_factory()
     async with session_factory() as db:
-        audit_predicates = []
-        if tracked_audits:
-            audit_predicates.append(AuditLog.id.in_(tracked_audits))
-        if tracked_memberships:
-            audit_predicates.append(AuditLog.actor_membership_id.in_(tracked_memberships))
-        if audit_predicates:
-            await db.execute(delete(AuditLog).where(or_(*audit_predicates)))
-
         session_predicates = []
         if tracked_sessions:
             session_predicates.append(UserSession.id.in_(tracked_sessions))
@@ -630,9 +468,10 @@ async def test_cleanup_preserves_preexisting_adg_records(phase6_env) -> None:
             assert (
                 await db.execute(select(UserSession).where(UserSession.id == test_session_id))
             ).scalar_one_or_none() is None
+            # Append-only audit_logs cannot be deleted under Migration 004
             assert (
                 await db.execute(select(AuditLog).where(AuditLog.id == test_audit_id))
-            ).scalar_one_or_none() is None
+            ).scalar_one_or_none() is not None
 
             # Pre-existing ADG records must remain completely untouched
             assert (await db.execute(select(User).where(User.id == pre_user_id))).scalar_one_or_none() is not None
@@ -652,13 +491,11 @@ async def test_cleanup_preserves_preexisting_adg_records(phase6_env) -> None:
             ).scalars().all()
             assert len(remaining_pre_audits) == 2
     finally:
-        # Clean up synthetic pre-existing fixture records by their exact IDs so ADG stays clean
+        # Pre-existing test fixtures remain isolated inside this per-test disposable DB clone
+        # (audit_logs references pre_mem with ON DELETE RESTRICT and is immutable under 004).
         await _cleanup_adg_bootstrap_artifacts(
-            user_ids=[pre_user_id] if pre_user_id else [],
-            membership_ids=[pre_mem_id] if pre_mem_id else [],
             user_role_ids=[pre_ur_id] if pre_ur_id else [],
             session_ids=[pre_session_id] if pre_session_id else [],
-            audit_log_ids=pre_audit_ids,
         )
 
 
@@ -815,7 +652,51 @@ async def test_owner_bootstrap_happy_path_auth_rbac_and_repeat_rejection(
 
 
 @pytest.mark.anyio
-async def test_audit_seal_blocks_bootstrap_even_when_no_owner_or_after_revocation(
+async def test_audit_seal_blocks_bootstrap_even_when_no_owner(
+    phase6_env,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    suffix = uuid.uuid4().hex[:8]
+    monkeypatch.setenv("OWNER_BOOTSTRAP_ENABLED", "true")
+    get_settings.cache_clear()
+    settings = get_settings()
+
+    audit_log_ids: list[uuid.UUID] = []
+    session_factory = get_session_factory()
+
+    # Pre-existing bootstrap audit event in ADG with 0 users/memberships/assignments
+    async with session_factory() as db:
+        adg = (
+            await db.execute(select(Organisation).where(Organisation.code == "ADG"))
+        ).scalar_one()
+        seal_audit = await AuditLogRepository.record_event(
+            db,
+            organisation_id=adg.id,
+            actor_type="system",
+            actor_membership_id=None,
+            action="bootstrap.owner.provisioned",
+            entity_type="organisation_membership",
+            entity_id=str(uuid.uuid4()),
+            metadata={"organisation_code": "ADG", "role_code": "OWNER_DIRECTOR"},
+        )
+        audit_log_ids.append(seal_audit.id)
+        await db.commit()
+
+    async with session_factory() as db:
+        with pytest.raises(BootstrapAlreadyCompletedError):
+            await OwnerBootstrapService.bootstrap_owner(
+                db,
+                email=f"blocked-seal-{suffix}@example.com",
+                full_name="Blocked By Seal",
+                password=_TEST_PASSWORD,
+                settings=settings,
+            )
+        assert (await db.execute(select(User))).scalars().all() == []
+        assert (await db.execute(select(OrganisationMembership))).scalars().all() == []
+
+
+@pytest.mark.anyio
+async def test_audit_seal_blocks_bootstrap_after_owner_revocation(
     phase6_env,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -830,40 +711,7 @@ async def test_audit_seal_blocks_bootstrap_even_when_no_owner_or_after_revocatio
     session_factory = get_session_factory()
 
     try:
-        # Case 1: Pre-existing bootstrap audit event in ADG with 0 users/memberships/assignments
-        async with session_factory() as db:
-            adg = (
-                await db.execute(select(Organisation).where(Organisation.code == "ADG"))
-            ).scalar_one()
-            seal_audit = await AuditLogRepository.record_event(
-                db,
-                organisation_id=adg.id,
-                actor_type="system",
-                actor_membership_id=None,
-                action="bootstrap.owner.provisioned",
-                entity_type="organisation_membership",
-                entity_id=str(uuid.uuid4()),
-                metadata={"organisation_code": "ADG", "role_code": "OWNER_DIRECTOR"},
-            )
-            audit_log_ids.append(seal_audit.id)
-            await db.commit()
-
-        async with session_factory() as db:
-            with pytest.raises(BootstrapAlreadyCompletedError):
-                await OwnerBootstrapService.bootstrap_owner(
-                    db,
-                    email=f"blocked-seal-{suffix}@example.com",
-                    full_name="Blocked By Seal",
-                    password=_TEST_PASSWORD,
-                    settings=settings,
-                )
-            assert (await db.execute(select(User))).scalars().all() == []
-            assert (await db.execute(select(OrganisationMembership))).scalars().all() == []
-
-        await _cleanup_adg_bootstrap_artifacts(audit_log_ids=audit_log_ids)
-        audit_log_ids.clear()
-
-        # Case 2: Valid bootstrap -> Owner membership revoked & UserRole deleted -> still blocked
+        # Valid bootstrap -> Owner membership revoked & UserRole deleted -> still blocked
         async with session_factory() as db:
             report = await OwnerBootstrapService.bootstrap_owner(
                 db,

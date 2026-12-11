@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 import uuid
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from typing import Annotated
 
@@ -28,9 +29,16 @@ from app.models.user import OrganisationMembership, User
 from app.repositories.audit_log import AuditLogRepository
 from app.services import rbac as rbac_service_module
 from app.services.rbac import AuthorizedPrincipal
+from tests.disposable_db import managed_disposable_database
 
 _TEST_JWT_SECRET = "phase4-test-jwt-secret-key-at-least-32-chars-long"
 _TEST_PASSWORD = "Phase4!StrongPassword#2026"
+
+
+@pytest.fixture(scope="module")
+def phase4_disposable_db() -> Iterator[str]:
+    with managed_disposable_database("phase4") as test_db_url:
+        yield test_db_url
 
 
 @pytest.fixture
@@ -39,7 +47,8 @@ def anyio_backend() -> str:
 
 
 @pytest.fixture
-async def phase4_env(monkeypatch: pytest.MonkeyPatch):
+async def phase4_env(phase4_disposable_db: str, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("DATABASE_URL", phase4_disposable_db)
     monkeypatch.setenv("JWT_SECRET_KEY", _TEST_JWT_SECRET)
     get_settings.cache_clear()
     login_rate_limiter.reset()
@@ -156,14 +165,8 @@ async def _cleanup_entities(
 ) -> None:
     session_factory = get_session_factory()
     async with session_factory() as db:
-        audit_filters = []
-        if organisation_ids:
-            audit_filters.append(AuditLog.organisation_id.in_(organisation_ids))
-        if membership_ids:
-            audit_filters.append(AuditLog.actor_membership_id.in_(membership_ids))
-        if audit_filters:
-            await db.execute(delete(AuditLog).where(or_(*audit_filters)))
-
+        # Audit logs are append-only (Migration 004) with RESTRICT FKs; drop mutable links only
+        # and let the module disposable database teardown purge all remaining isolated test rows.
         if user_ids:
             await db.execute(delete(UserSession).where(UserSession.user_id.in_(user_ids)))
 
@@ -181,23 +184,6 @@ async def _cleanup_entities(
             )
         if role_ids:
             await db.execute(delete(RolePermission).where(RolePermission.role_id.in_(role_ids)))
-
-        if membership_ids:
-            await db.execute(
-                delete(OrganisationMembership).where(
-                    OrganisationMembership.id.in_(membership_ids)
-                )
-            )
-        if role_ids:
-            await db.execute(delete(Role).where(Role.id.in_(role_ids)))
-        if department_ids:
-            await db.execute(delete(Department).where(Department.id.in_(department_ids)))
-        if organisation_ids:
-            await db.execute(
-                delete(Organisation).where(Organisation.id.in_(organisation_ids))
-            )
-        if user_ids:
-            await db.execute(delete(User).where(User.id.in_(user_ids)))
 
         await db.commit()
 

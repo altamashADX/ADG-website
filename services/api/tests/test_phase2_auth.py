@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -17,9 +17,17 @@ from app.db.session import dispose_engine, get_session_factory
 from app.main import create_app
 from app.models.session import UserSession
 from app.models.user import User
+from tests.disposable_db import managed_disposable_database
 
 _TEST_JWT_SECRET = "Ph2!TestJwtSecretKey_MustBeAtLeast32CharsLong_2026"
 _TEST_PASSWORD = "Phase2!StrongUserPass#2026"
+
+
+@pytest.fixture(scope="module")
+def phase2_disposable_db() -> Iterator[str]:
+    """Provide an isolated disposable PostgreSQL test database for Phase 2."""
+    with managed_disposable_database("phase2", seed=False) as test_db_url:
+        yield test_db_url
 
 
 @pytest.fixture
@@ -28,8 +36,12 @@ def anyio_backend() -> str:
 
 
 @pytest.fixture
-async def auth_client(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[AsyncClient]:
-    """Provide an isolated FastAPI test client with clean rate limiter and DB pool."""
+async def phase2_env(
+    phase2_disposable_db: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> AsyncIterator[str]:
+    """Bind Phase 2 runtime configuration strictly to its disposable DB."""
+    monkeypatch.setenv("DATABASE_URL", phase2_disposable_db)
     monkeypatch.setenv("ENVIRONMENT", "development")
     monkeypatch.setenv("JWT_SECRET_KEY", _TEST_JWT_SECRET)
     monkeypatch.setenv("LOGIN_RATE_LIMIT_MAX_ATTEMPTS", "5")
@@ -37,20 +49,27 @@ async def auth_client(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[AsyncCli
     monkeypatch.setenv("CORS_ORIGINS", '["http://localhost:3000"]')
     get_settings.cache_clear()
     login_rate_limiter.reset()
+    await dispose_engine()
+    try:
+        yield phase2_disposable_db
+    finally:
+        await dispose_engine()
+        login_rate_limiter.reset()
+        get_settings.cache_clear()
 
+
+@pytest.fixture
+async def auth_client(phase2_env: str) -> AsyncIterator[AsyncClient]:
+    """Provide an isolated FastAPI test client backed by the Phase 2 disposable DB."""
     test_app = create_app()
     transport = ASGITransport(app=test_app)
     async with AsyncClient(transport=transport, base_url="http://localhost:3000") as client:
         yield client
 
-    await dispose_engine()
-    get_settings.cache_clear()
-    login_rate_limiter.reset()
-
 
 @pytest.fixture
-async def disposable_user() -> AsyncIterator[User]:
-    """Create a temporary verified User for tests and clean up all sessions + user afterwards."""
+async def disposable_user(phase2_env: str) -> AsyncIterator[User]:
+    """Create a temporary verified User inside the disposable DB and clean up afterwards."""
     email = f"phase2-{uuid.uuid4().hex[:12]}@example.com"
     user_id: uuid.UUID | None = None
     session_factory = get_session_factory()
