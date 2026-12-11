@@ -1,0 +1,4 @@
+# ADX OS Local / Runner Backup Tooling Dependencies
+# In production Linux containers/hosts, install `postgresql-client` (`pg_dump`) and
+# either the `age` CLI binary or `pyrage` (C2SP age-compatible Python/Rust library).
+pyrage==1.4.0
