@@ -4,6 +4,15 @@ export const SITE_URL =
     "",
   );
 
+function normalizeExternalUrl(raw?: string): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+    return trimmed;
+  }
+  return null;
+}
+
 export const ADG_BUSINESS = {
   legalName: "AD Graphics & Company",
   shortName: "ADG",
@@ -19,8 +28,14 @@ export const ADG_BUSINESS = {
     process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() ||
     "adgraphics_company@yahoo.com",
   gbpUrl:
-    process.env.NEXT_PUBLIC_GBP_URL?.trim() ||
+    normalizeExternalUrl(process.env.NEXT_PUBLIC_GBP_URL) ||
     "https://www.google.com/maps/search/?api=1&query=22.552495392635333,88.36244295813628",
+  hasCustomGbpUrl: Boolean(normalizeExternalUrl(process.env.NEXT_PUBLIC_GBP_URL)),
+  social: {
+    instagram: normalizeExternalUrl(process.env.NEXT_PUBLIC_INSTAGRAM_URL),
+    linkedin: normalizeExternalUrl(process.env.NEXT_PUBLIC_LINKEDIN_URL),
+    facebook: normalizeExternalUrl(process.env.NEXT_PUBLIC_FACEBOOK_URL),
+  },
   office: {
     label: "Design Studio & Head Office",
     street: "47 Muzaffar Ahmed Street",
@@ -29,6 +44,10 @@ export const ADG_BUSINESS = {
     region: "West Bengal",
     country: "India",
     full: "47 Muzaffar Ahmed Street, Kolkata – 700016, West Bengal, India",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=47+Muzaffar+Ahmed+Street+Kolkata+700016+India",
+    embedUrl:
+      "https://maps.google.com/maps?q=47+Muzaffar+Ahmed+Street+Kolkata+700016&t=&z=16&ie=UTF8&iwloc=&output=embed",
   },
   factory: {
     label: "Fabrication & Manufacturing Facility",
@@ -38,6 +57,10 @@ export const ADG_BUSINESS = {
     region: "West Bengal",
     country: "India",
     full: "8A, Ripon Street, Kolkata – 700016, West Bengal, India",
+    mapUrl:
+      "https://www.google.com/maps/search/?api=1&query=8A+Ripon+Street+Kolkata+700016+India",
+    embedUrl:
+      "https://maps.google.com/maps?q=8A+Ripon+Street+Kolkata+700016&t=&z=16&ie=UTF8&iwloc=&output=embed",
   },
   serviceArea: [
     "Kolkata",

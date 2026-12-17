@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, MapPin, Phone } from "lucide-react";
+import { GoogleMapEmbed } from "@/components/public/GoogleMapEmbed";
 import { PageHero } from "@/components/public/PageHero";
 import { ProjectPhotoFrame } from "@/components/public/ProjectPhotoFrame";
 import { ADG_BUSINESS, EXECUTION_PROCESS, SITE_URL } from "@/lib/adg-data";
@@ -104,6 +105,10 @@ export default function StudioPage() {
                 className="mt-6"
               />
             </div>
+          </div>
+
+          <div className="mt-10">
+            <GoogleMapEmbed theme="dark" defaultLocation="factory" />
           </div>
         </div>
       </section>

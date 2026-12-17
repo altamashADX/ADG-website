@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { MapPin, MessageSquare, Phone } from "lucide-react";
+import { ArrowUpRight, MapPin, MessageSquare, Phone } from "lucide-react";
 import { EnquiryForm } from "@/components/public/EnquiryForm";
+import { GoogleMapEmbed } from "@/components/public/GoogleMapEmbed";
 import { PageHero } from "@/components/public/PageHero";
 import { ADG_BUSINESS, SITE_URL } from "@/lib/adg-data";
 import { buildLocalBusinessJsonLd, buildWebPageJsonLd } from "@/lib/seo";
@@ -82,6 +83,15 @@ export default function ContactPage() {
                 <address className="mt-2 not-italic text-sm leading-relaxed text-[#EFEEE9]">
                   {ADG_BUSINESS.office.full}
                 </address>
+                <a
+                  href={ADG_BUSINESS.office.mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex items-center gap-1.5 pub-mono text-xs text-[#D4AF37] hover:underline"
+                >
+                  <span>Open in Google Maps</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
               </div>
 
               <div className="border border-white/15 bg-[#090909] p-6">
@@ -92,7 +102,71 @@ export default function ContactPage() {
                 <address className="mt-2 not-italic text-sm leading-relaxed text-[#EFEEE9]">
                   {ADG_BUSINESS.factory.full}
                 </address>
+                <a
+                  href={ADG_BUSINESS.factory.mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex items-center gap-1.5 pub-mono text-xs text-[#D4AF37] hover:underline"
+                >
+                  <span>Open Factory Map</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
               </div>
+
+              {(ADG_BUSINESS.social.instagram ||
+                ADG_BUSINESS.social.linkedin ||
+                ADG_BUSINESS.social.facebook ||
+                ADG_BUSINESS.hasCustomGbpUrl) && (
+                <div className="border border-white/15 bg-[#090909] p-6">
+                  <p className="pub-mono text-[10px] uppercase tracking-[0.18em] text-[#D4AF37]">
+                    VERIFIED SOCIAL &amp; GOOGLE BUSINESS PROFILE
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2.5 pub-mono text-xs">
+                    <a
+                      href={ADG_BUSINESS.gbpUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 border border-white/20 px-3 py-1.5 text-[#EFEEE9] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                    >
+                      <span>Google Business Profile</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                    {ADG_BUSINESS.social.instagram && (
+                      <a
+                        href={ADG_BUSINESS.social.instagram}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 border border-white/20 px-3 py-1.5 text-[#EFEEE9] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                      >
+                        <span>Instagram</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                    {ADG_BUSINESS.social.linkedin && (
+                      <a
+                        href={ADG_BUSINESS.social.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 border border-white/20 px-3 py-1.5 text-[#EFEEE9] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                      >
+                        <span>LinkedIn</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                    {ADG_BUSINESS.social.facebook && (
+                      <a
+                        href={ADG_BUSINESS.social.facebook}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 border border-white/20 px-3 py-1.5 text-[#EFEEE9] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                      >
+                        <span>Facebook</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {ADG_BUSINESS.contactEmail && (
                 <div className="border border-white/15 bg-[#090909] p-6">
@@ -124,6 +198,9 @@ export default function ContactPage() {
                 subheading="Include site locality, service type, and approximate dimensions so our estimation team can respond accurately."
               />
             </div>
+          </div>
+          <div className="mt-12">
+            <GoogleMapEmbed theme="dark" defaultLocation="office" />
           </div>
         </div>
       </section>

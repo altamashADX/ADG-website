@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Lock, MessageSquare, Phone } from "lucide-react";
+import { ArrowUpRight, Lock, MapPin, MessageSquare, Phone } from "lucide-react";
 import { AdgLogo } from "@/components/public/AdgLogo";
 import { ADG_BUSINESS } from "@/lib/adg-data";
 import { PRIORITY_SERVICES } from "@/lib/services-catalog";
@@ -95,6 +95,92 @@ export function PublicFooter() {
                 </a>
               </div>
             )}
+
+            <div className="sm:col-span-2">
+              <p className="pub-mono text-[10px] uppercase tracking-[0.18em] text-[#D4AF37]">
+                Google Maps &amp; Profiles
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2.5 pub-mono text-[11px]">
+                <a
+                  href={ADG_BUSINESS.office.mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackAdgEvent("click_maps", { location: "footer_office" })
+                  }
+                  className="inline-flex items-center gap-1 border border-white/15 bg-[#10100F] px-2.5 py-1 text-[#EFEEE9] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                >
+                  <MapPin className="h-3 w-3 text-[#D4AF37]" aria-hidden="true" />
+                  <span>Office Map</span>
+                </a>
+                <a
+                  href={ADG_BUSINESS.factory.mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackAdgEvent("click_maps", { location: "footer_factory" })
+                  }
+                  className="inline-flex items-center gap-1 border border-white/15 bg-[#10100F] px-2.5 py-1 text-[#EFEEE9] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                >
+                  <MapPin className="h-3 w-3 text-[#D4AF37]" aria-hidden="true" />
+                  <span>Factory Map</span>
+                </a>
+                <a
+                  href={ADG_BUSINESS.gbpUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackAdgEvent("click_maps", { location: "footer_gbp" })
+                  }
+                  className="inline-flex items-center gap-1 border border-white/15 bg-[#10100F] px-2.5 py-1 text-[#EFEEE9] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                >
+                  <span>Google Profile</span>
+                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                </a>
+                {ADG_BUSINESS.social.instagram && (
+                  <a
+                    href={ADG_BUSINESS.social.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      trackAdgEvent("click_social", { network: "instagram", location: "footer" })
+                    }
+                    className="inline-flex items-center gap-1 border border-white/15 bg-[#10100F] px-2.5 py-1 text-[#EFEEE9] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                  >
+                    <span>Instagram</span>
+                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                )}
+                {ADG_BUSINESS.social.linkedin && (
+                  <a
+                    href={ADG_BUSINESS.social.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      trackAdgEvent("click_social", { network: "linkedin", location: "footer" })
+                    }
+                    className="inline-flex items-center gap-1 border border-white/15 bg-[#10100F] px-2.5 py-1 text-[#EFEEE9] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                  >
+                    <span>LinkedIn</span>
+                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                )}
+                {ADG_BUSINESS.social.facebook && (
+                  <a
+                    href={ADG_BUSINESS.social.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      trackAdgEvent("click_social", { network: "facebook", location: "footer" })
+                    }
+                    className="inline-flex items-center gap-1 border border-white/15 bg-[#10100F] px-2.5 py-1 text-[#EFEEE9] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                  >
+                    <span>Facebook</span>
+                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Primary Navigation */}

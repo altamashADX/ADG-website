@@ -5,6 +5,7 @@ import { ArrowUpRight, Check } from "lucide-react";
 import { ArchitecturalDiagram } from "@/components/public/ArchitecturalDiagram";
 import { PageHero } from "@/components/public/PageHero";
 import { ProjectPhotoFrame } from "@/components/public/ProjectPhotoFrame";
+import { SocialShareBar } from "@/components/public/SocialShareBar";
 import { SITE_URL } from "@/lib/adg-data";
 import {
   getProjectBySlug,
@@ -25,10 +26,31 @@ export async function generateMetadata({
   const { slug } = await params;
   const project = getProjectBySlug(slug);
   if (!project) return {};
+  const leadPhoto = project.galleryImages[0]?.src ?? "/images/work/manyavar-heritage-led-fascia-kolkata.webp";
+  const canonicalUrl = `${SITE_URL}/projects/${project.slug}`;
   return {
     title: project.seoTitle,
     description: project.seoDescription,
-    alternates: { canonical: `${SITE_URL}/projects/${project.slug}` },
+    alternates: { canonical: canonicalUrl },
+    openGraph: {
+      title: project.seoTitle,
+      description: project.seoDescription,
+      url: canonicalUrl,
+      type: "article",
+      locale: "en_IN",
+      images: [
+        {
+          url: leadPhoto,
+          alt: project.galleryImages[0]?.alt || project.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: project.seoTitle,
+      description: project.seoDescription,
+      images: [leadPhoto],
+    },
   };
 }
 
@@ -222,6 +244,13 @@ export default async function ProjectDetailPage({
                 <span>Request Similar Build Quote</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
+
+              <SocialShareBar
+                url={`${SITE_URL}/projects/${project.slug}`}
+                title={`${project.title} — AD Graphics & Company`}
+                theme="dark"
+                label="SHARE CASE STUDY"
+              />
             </div>
           </div>
         </div>

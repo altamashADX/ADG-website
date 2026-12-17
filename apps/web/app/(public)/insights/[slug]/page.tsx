@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { PageHero } from "@/components/public/PageHero";
+import { SocialShareBar } from "@/components/public/SocialShareBar";
 import { SITE_URL } from "@/lib/adg-data";
 import {
   getInsightBySlug,
@@ -23,10 +24,32 @@ export async function generateMetadata({
   const { slug } = await params;
   const article = getInsightBySlug(slug);
   if (!article) return {};
+  const canonicalUrl = `${SITE_URL}/insights/${article.slug}`;
   return {
     title: article.seoTitle,
     description: article.seoDescription,
-    alternates: { canonical: `${SITE_URL}/insights/${article.slug}` },
+    alternates: { canonical: canonicalUrl },
+    openGraph: {
+      title: article.seoTitle,
+      description: article.seoDescription,
+      url: canonicalUrl,
+      type: "article",
+      locale: "en_IN",
+      images: [
+        {
+          url: "/images/work/3d-channel-letters-workshop-samples.webp",
+          width: 1050,
+          height: 1400,
+          alt: article.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: article.seoTitle,
+      description: article.seoDescription,
+      images: ["/images/work/3d-channel-letters-workshop-samples.webp"],
+    },
   };
 }
 
@@ -116,6 +139,15 @@ export default async function InsightArticlePage({
               >
                 <span>Request a Quote</span>
               </Link>
+            </div>
+
+            <div className="mt-8">
+              <SocialShareBar
+                url={`${SITE_URL}/insights/${article.slug}`}
+                title={`${article.title} — AD Graphics & Company`}
+                theme="light"
+                label="SHARE TECHNICAL GUIDE"
+              />
             </div>
           </div>
         </div>

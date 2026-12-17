@@ -93,6 +93,9 @@ export type AdgAnalyticsEvent =
   | "form_submit"
   | "click_whatsapp"
   | "click_call"
+  | "click_maps"
+  | "click_social"
+  | "share_content"
   | "view_service"
   | "view_project"
   | "request_quote";

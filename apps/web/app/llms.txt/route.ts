@@ -14,11 +14,21 @@ export async function GET() {
     "",
     "## Verified Company Details",
     `- Website: ${SITE_URL}/`,
-    `- Design Studio & Office: ${ADG_BUSINESS.office.full}`,
-    `- Fabrication Facility: ${ADG_BUSINESS.factory.full}`,
+    `- Design Studio & Office: ${ADG_BUSINESS.office.full} (${ADG_BUSINESS.office.mapUrl})`,
+    `- Fabrication Facility: ${ADG_BUSINESS.factory.full} (${ADG_BUSINESS.factory.mapUrl})`,
+    `- Google Maps / Business Profile: ${ADG_BUSINESS.gbpUrl}`,
     `- Phone / WhatsApp: ${ADG_BUSINESS.phoneDisplay}`,
     ...(ADG_BUSINESS.contactEmail
       ? [`- Email: ${ADG_BUSINESS.contactEmail}`]
+      : []),
+    ...(ADG_BUSINESS.social.instagram
+      ? [`- Instagram: ${ADG_BUSINESS.social.instagram}`]
+      : []),
+    ...(ADG_BUSINESS.social.linkedin
+      ? [`- LinkedIn: ${ADG_BUSINESS.social.linkedin}`]
+      : []),
+    ...(ADG_BUSINESS.social.facebook
+      ? [`- Facebook: ${ADG_BUSINESS.social.facebook}`]
       : []),
     `- Primary Service Market: ${ADG_BUSINESS.serviceArea.join(", ")}`,
     "",

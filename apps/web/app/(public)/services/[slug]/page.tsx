@@ -7,6 +7,7 @@ import { EnquiryForm } from "@/components/public/EnquiryForm";
 import { PageHero } from "@/components/public/PageHero";
 import { ProjectPhotoFrame } from "@/components/public/ProjectPhotoFrame";
 import { ServiceViewTracker } from "@/components/public/ServiceViewTracker";
+import { SocialShareBar } from "@/components/public/SocialShareBar";
 import { EXECUTION_PROCESS, SITE_URL } from "@/lib/adg-data";
 import { SERVICE_PHOTOS } from "@/lib/adg-media";
 import {
@@ -31,6 +32,8 @@ export async function generateMetadata({
   const { slug } = await params;
   const service = getServiceBySlug(slug);
   if (!service) return {};
+  const servicePhoto = SERVICE_PHOTOS[service.slug];
+  const ogImage = servicePhoto?.src || "/images/work/manyavar-heritage-led-fascia-kolkata.webp";
   return {
     title: service.seoTitle,
     description: service.seoDescription,
@@ -41,6 +44,18 @@ export async function generateMetadata({
       url: `${SITE_URL}/services/${service.slug}`,
       type: "website",
       locale: "en_IN",
+      images: [
+        {
+          url: ogImage,
+          alt: servicePhoto?.alt || service.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: service.seoTitle,
+      description: service.seoDescription,
+      images: [ogImage],
     },
   };
 }
@@ -289,6 +304,15 @@ export default async function ServiceDetailPage({
                   </div>
                 </div>
               )}
+
+              <div className="mt-8">
+                <SocialShareBar
+                  url={`${SITE_URL}/services/${service.slug}`}
+                  title={`${service.title} — AD Graphics & Company`}
+                  theme="light"
+                  label="SHARE SERVICE SPECIFICATION"
+                />
+              </div>
             </div>
 
             <div className="lg:col-span-6">

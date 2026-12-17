@@ -30,10 +30,22 @@ export function buildLocalBusinessJsonLd() {
       postalCode: ADG_BUSINESS.office.postalCode,
       addressCountry: "IN",
     },
+    contactPoint: [
+      {
+        "@type": "ContactPoint",
+        telephone: ADG_BUSINESS.phoneDisplay,
+        contactType: "sales",
+        areaServed: "IN",
+        availableLanguage: ["English", "Hindi", "Bengali"],
+        ...(ADG_BUSINESS.contactEmail ? { email: ADG_BUSINESS.contactEmail } : {}),
+      },
+    ],
     department: [
       {
         "@type": "LocalBusiness",
         name: `${ADG_BUSINESS.legalName} — Fabrication & Manufacturing Facility`,
+        telephone: ADG_BUSINESS.phoneDisplay,
+        hasMap: ADG_BUSINESS.factory.mapUrl,
         address: {
           "@type": "PostalAddress",
           streetAddress: ADG_BUSINESS.factory.street,
@@ -72,6 +84,17 @@ export function buildLocalBusinessJsonLd() {
   }
   if (ADG_BUSINESS.gbpUrl) {
     data.hasMap = ADG_BUSINESS.gbpUrl;
+  }
+
+  const sameAs = [
+    ADG_BUSINESS.social.instagram,
+    ADG_BUSINESS.social.linkedin,
+    ADG_BUSINESS.social.facebook,
+    ...(ADG_BUSINESS.hasCustomGbpUrl ? [ADG_BUSINESS.gbpUrl] : []),
+  ].filter((url): url is string => Boolean(url));
+
+  if (sameAs.length > 0) {
+    data.sameAs = sameAs;
   }
 
   return data;
