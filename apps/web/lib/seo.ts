@@ -10,6 +10,23 @@ export function buildLocalBusinessJsonLd() {
     founder: {
       "@type": "Person",
       name: ADG_BUSINESS.proprietor,
+      jobTitle: "Founder & Proprietor",
+    },
+    foundingDate: ADG_BUSINESS.foundingDate,
+    foundingLocation: {
+      "@type": "Place",
+      name: "Kolkata, West Bengal, India",
+    },
+    award: `${ADG_BUSINESS.pressFeature.recognition} (${ADG_BUSINESS.pressFeature.publication})`,
+    subjectOf: {
+      "@type": "Article",
+      name: ADG_BUSINESS.pressFeature.articleTitle,
+      headline: ADG_BUSINESS.pressFeature.articleTitle,
+      url: ADG_BUSINESS.pressFeature.url,
+      publisher: {
+        "@type": "Organization",
+        name: ADG_BUSINESS.pressFeature.publication,
+      },
     },
     url: `${SITE_URL}/`,
     logo: `${SITE_URL}/adg-logo.png`,
@@ -119,28 +136,47 @@ export function buildWebsiteJsonLd() {
 }
 
 export function buildPersonJsonLd() {
-  return {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    "@id": `${SITE_URL}/#founder`,
-    name: ADG_BUSINESS.proprietor,
-    jobTitle: "Founder & Proprietor",
-    worksFor: {
-      "@id": ADG_BUSINESS.businessId,
-    },
-    workLocation: {
-      "@type": "Place",
-      name: ADG_BUSINESS.office.label,
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: ADG_BUSINESS.office.street,
-        addressLocality: ADG_BUSINESS.office.city,
-        addressRegion: ADG_BUSINESS.office.region,
-        postalCode: ADG_BUSINESS.office.postalCode,
-        addressCountry: "IN",
-      },
+  return buildLeadershipJsonLd()[0];
+}
+
+export function buildLeadershipJsonLd() {
+  const workLocation = {
+    "@type": "Place",
+    name: ADG_BUSINESS.office.label,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: ADG_BUSINESS.office.street,
+      addressLocality: ADG_BUSINESS.office.city,
+      addressRegion: ADG_BUSINESS.office.region,
+      postalCode: ADG_BUSINESS.office.postalCode,
+      addressCountry: "IN",
     },
   };
+
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "@id": `${SITE_URL}/#founder`,
+      name: ADG_BUSINESS.proprietor,
+      jobTitle: "Founder & Proprietor",
+      worksFor: {
+        "@id": ADG_BUSINESS.businessId,
+      },
+      workLocation,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "@id": `${SITE_URL}/#executive-director`,
+      name: ADG_BUSINESS.executiveDirector,
+      jobTitle: "Executive Director",
+      worksFor: {
+        "@id": ADG_BUSINESS.businessId,
+      },
+      workLocation,
+    },
+  ];
 }
 
 export function buildWebPageJsonLd(params: {

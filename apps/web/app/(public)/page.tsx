@@ -656,6 +656,38 @@ export default function HomePage() {
               </div>
             ))}
           </div>
+
+          <div className="mt-8 flex flex-col justify-between gap-6 border border-[#D4AF37]/30 bg-[#090909] p-7 sm:flex-row sm:items-center">
+            <div>
+              <p className="pub-mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">
+                VERIFIED HERITAGE (1986 → 2000 → 2026) · THIRD-PARTY FEATURE
+              </p>
+              <h3 className="mt-2 pub-display text-2xl font-bold text-[#EFEEE9]">
+                {ADG_BUSINESS.pressFeature.recognition}
+              </h3>
+              <p className="mt-1.5 text-sm text-[#A7A59E]">
+                Featured in{" "}
+                <strong className="text-[#EFEEE9]">
+                  {ADG_BUSINESS.pressFeature.publication}
+                </strong>{" "}
+                ({ADG_BUSINESS.pressFeature.issue}) — tracing ADG&apos;s journey
+                from Kolkata large-format display roots in 1986 and Asgar
+                Printing (1992) to {ADG_BUSINESS.legalName} (est. 2000), led by{" "}
+                {ADG_BUSINESS.proprietor} &amp; {ADG_BUSINESS.executiveDirector}.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-3">
+              <a
+                href={ADG_BUSINESS.pressFeature.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 border border-[#D4AF37] bg-[#D4AF37] px-5 py-3 pub-mono text-xs font-semibold uppercase tracking-[0.15em] text-[#090909] hover:bg-[#EFEEE9]"
+              >
+                <span>Read SiliconIndia Feature</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 

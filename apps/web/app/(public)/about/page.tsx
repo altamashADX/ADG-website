@@ -9,8 +9,8 @@ import {
   WHY_ADG_DIFFERENTIATORS,
 } from "@/lib/adg-data";
 import {
+  buildLeadershipJsonLd,
   buildLocalBusinessJsonLd,
-  buildPersonJsonLd,
   buildWebPageJsonLd,
 } from "@/lib/seo";
 
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   const jsonLd = [
     buildLocalBusinessJsonLd(),
-    buildPersonJsonLd(),
+    ...buildLeadershipJsonLd(),
     buildWebPageJsonLd({
       path: "/about",
       title: "About AD Graphics & Company",
@@ -94,16 +94,43 @@ export default function AboutPage() {
               </p>
               <div className="border-l-2 border-[#9B7C2D] bg-[#FFFFFF] p-5 text-sm text-[#090909]">
                 <p className="pub-mono text-[10px] uppercase tracking-[0.18em] text-[#705717]">
-                  OWNERSHIP &amp; ACCOUNTABILITY (E-E-A-T)
+                  OWNERSHIP, LINEAGE &amp; RECOGNITION (E-E-A-T)
                 </p>
                 <p className="mt-2 leading-relaxed text-[#4A4943]">
-                  Led by Founder &amp; Proprietor{" "}
+                  Tracing hands-on display roots back to{" "}
+                  <strong className="text-[#090909]">1986</strong> (film
+                  promotional artwork in Kolkata),{" "}
+                  <strong className="text-[#090909]">1992</strong> (Asgar
+                  Printing), and establishing the{" "}
+                  <strong className="text-[#090909]">
+                    {ADG_BUSINESS.legalName}
+                  </strong>{" "}
+                  identity in <strong className="text-[#090909]">2000</strong>{" "}
+                  (expanded across signage &amp; brand environments in{" "}
+                  <strong className="text-[#090909]">2003–2004</strong>), the
+                  studio is led by Founder &amp; Proprietor{" "}
                   <strong className="text-[#090909]">
                     {ADG_BUSINESS.proprietor}
+                  </strong>{" "}
+                  alongside Executive Director{" "}
+                  <strong className="text-[#090909]">
+                    {ADG_BUSINESS.executiveDirector}
                   </strong>
-                  , ADG maintains direct technical responsibility across material
-                  gauge verification, Ripon Street shop-floor fabrication, and
-                  supervised site installation across Kolkata and West Bengal.
+                  . Recognized in{" "}
+                  <a
+                    href={ADG_BUSINESS.pressFeature.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-[#090909] underline decoration-[#9B7C2D] underline-offset-4 hover:text-[#705717]"
+                  >
+                    {ADG_BUSINESS.pressFeature.publication} (
+                    {ADG_BUSINESS.pressFeature.issue})
+                  </a>{" "}
+                  among the{" "}
+                  <strong className="text-[#090909]">
+                    {ADG_BUSINESS.pressFeature.recognition}
+                  </strong>
+                  .
                 </p>
               </div>
             </div>

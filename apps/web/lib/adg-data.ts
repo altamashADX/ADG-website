@@ -17,6 +17,23 @@ export const ADG_BUSINESS = {
   legalName: "AD Graphics & Company",
   shortName: "ADG",
   proprietor: "Md Asgar Ali",
+  executiveDirector: "Md Altamash Asgar",
+  foundingDate: "2000",
+  lineage: {
+    rootsYear: "1986",
+    asgarPrintingYear: "1992",
+    adgEstablishedYear: "2000",
+    firstOfficeYear: "2003",
+    expandedYear: "2004",
+  },
+  pressFeature: {
+    publication: "SiliconIndia Magazine",
+    issue: "November 2026 Special Issue",
+    recognition: "Top Brand Environment and Signage Service Companies – 2026",
+    articleTitle:
+      "AD Graphics & Company: Turning Creative Vision into Enduring Brand Environments",
+    url: "https://www.siliconindia.com/special/vendor/ad-graphics-company-turning-creative-vision-into-enduring-brand-environments-cid-28885.html",
+  },
   businessId: `${SITE_URL}/#business`,
   websiteId: `${SITE_URL}/#website`,
   siteUrl: SITE_URL,

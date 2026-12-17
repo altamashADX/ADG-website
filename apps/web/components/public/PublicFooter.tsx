@@ -137,6 +137,15 @@ export function PublicFooter() {
                   <span>Google Profile</span>
                   <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                 </a>
+                <a
+                  href={ADG_BUSINESS.pressFeature.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 border border-white/15 bg-[#10100F] px-2.5 py-1 text-[#EFEEE9] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                >
+                  <span>SiliconIndia (2026)</span>
+                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                </a>
                 {ADG_BUSINESS.social.instagram && (
                   <a
                     href={ADG_BUSINESS.social.instagram}
