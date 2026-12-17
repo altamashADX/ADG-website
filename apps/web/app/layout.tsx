@@ -83,6 +83,11 @@ export const metadata: Metadata = {
       "Design, architectural signage, precision workshop fabrication, and commercial interior execution in Kolkata.",
     images: ["/images/work/manyavar-heritage-led-fascia-kolkata.webp"],
   },
+  verification: {
+    other: {
+      "msvalidate.01": "F53F2DBE3E5DB49086E0641DDC82EFDE",
+    },
+  },
 };
 
 const themeInitScript = `
