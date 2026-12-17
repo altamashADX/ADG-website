@@ -32,6 +32,9 @@ export default defineConfig({
       }),
       NEXT_PUBLIC_SITE_URL: bindings.text("https://www.adgraphicscompany.com"),
       NEXT_PUBLIC_GA_MEASUREMENT_ID: bindings.text("G-SWLDQK38KB"),
+      NEXT_PUBLIC_LINKEDIN_URL: bindings.text(
+        "https://www.linkedin.com/company/108173515",
+      ),
     },
   }),
 });

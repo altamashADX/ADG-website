@@ -50,7 +50,9 @@ export const ADG_BUSINESS = {
   hasCustomGbpUrl: Boolean(normalizeExternalUrl(process.env.NEXT_PUBLIC_GBP_URL)),
   social: {
     instagram: normalizeExternalUrl(process.env.NEXT_PUBLIC_INSTAGRAM_URL),
-    linkedin: normalizeExternalUrl(process.env.NEXT_PUBLIC_LINKEDIN_URL),
+    linkedin:
+      normalizeExternalUrl(process.env.NEXT_PUBLIC_LINKEDIN_URL) ||
+      "https://www.linkedin.com/company/108173515",
     facebook: normalizeExternalUrl(process.env.NEXT_PUBLIC_FACEBOOK_URL),
   },
   office: {
