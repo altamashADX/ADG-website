@@ -4,7 +4,7 @@ import { ADG_BUSINESS, SITE_URL } from "@/lib/adg-data";
 import { buildWebPageJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | AD Graphics & Company — Kolkata",
+  title: "Privacy Policy",
   description:
     "How AD Graphics & Company collects, validates, stores, and protects project enquiry data and uploaded drawings.",
   alternates: { canonical: `${SITE_URL}/privacy-policy` },

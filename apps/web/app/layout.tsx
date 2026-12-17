@@ -53,12 +53,11 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL || "https://www.adgraphicscompany.com",
   ),
   title: {
-    default:
-      "AD Graphics & Company (ADG) | Signage, Fabrication & Interiors Kolkata",
+    default: "AD Graphics & Company | Signage & Interiors Kolkata",
     template: "%s | ADG Kolkata",
   },
   description:
-    "AD Graphics & Company (ADG) is a Kolkata multidisciplinary design, LED & 3D signage, CNC jali fabrication, and commercial interior execution studio.",
+    "AD Graphics & Company (ADG) is a Kolkata studio for LED & 3D signage, CNC jali fabrication, and commercial interior execution.",
   openGraph: {
     type: "website",
     locale: "en_IN",

@@ -83,7 +83,7 @@ export function PageHero({
         </h1>
 
         <p
-          className={`mt-5 max-w-2xl text-base leading-relaxed sm:text-lg ${
+          className={`aeo-answer-first mt-5 max-w-2xl text-base leading-relaxed sm:text-lg ${
             isDark ? "text-[#A7A59E]" : "text-[#4A4943]"
           }`}
         >

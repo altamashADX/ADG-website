@@ -9,7 +9,7 @@ import { buildWebPageJsonLd } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "Technical Insights & Buyer Guides",
   description:
-    "Engineering-led buyer guides on LED signage types, acrylic vs stainless steel 3D letters, ACP facade cladding, CNC jali thickness, and quotation checklists.",
+    "Engineering buyer guides on LED signage types, acrylic vs SS 3D letters, ACP cladding, CNC jali thickness, and quotation checklists.",
   alternates: { canonical: `${SITE_URL}/insights` },
   openGraph: {
     title: "Technical Insights & Buyer Guides | ADG Kolkata",

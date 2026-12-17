@@ -9,7 +9,7 @@ import { buildFaqJsonLd, buildWebPageJsonLd } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "FAQs | Signage, Fabrication & Interiors",
   description:
-    "Answers to common buyer questions about LED signage, 3D letters, ACP cladding, CNC jali cutting, site surveys, BOQ pricing factors, and commercial interiors in Kolkata.",
+    "Buyer FAQs on LED signage, 3D letters, ACP cladding, CNC jali cutting, site surveys, BOQ cost factors, and commercial interiors in Kolkata.",
   alternates: { canonical: `${SITE_URL}/faqs` },
   openGraph: {
     title: "Frequently Asked Questions | AD Graphics & Company Kolkata",

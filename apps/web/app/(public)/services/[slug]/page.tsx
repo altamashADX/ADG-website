@@ -86,7 +86,7 @@ export default async function ServiceDetailPage({
       title: service.seoTitle,
       description: service.seoDescription,
     }),
-    buildFaqJsonLd(service.faqs),
+    buildFaqJsonLd([...service.aeoSections, ...service.faqs]),
   ];
 
   return (

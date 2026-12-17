@@ -206,6 +206,7 @@ export async function POST(request: NextRequest) {
   const projectLocation = cleanText(f.project_location, 200);
   const approximateDimensions = cleanText(f.approximate_dimensions, 160);
   const indicativeBudget = cleanText(f.indicative_budget, 120);
+  const discoverySource = cleanText(f.discovery_source, 120);
   const projectDescription = cleanText(f.project_description, 4000);
 
   if (!name || name.length < 2) {
@@ -292,11 +293,20 @@ export async function POST(request: NextRequest) {
           utm_source TEXT,
           utm_medium TEXT,
           utm_campaign TEXT,
+          discovery_source TEXT,
           status TEXT NOT NULL DEFAULT 'new',
           created_at TEXT NOT NULL
         )`,
       )
       .run();
+
+    try {
+      await db
+        .prepare("ALTER TABLE enquiries ADD COLUMN discovery_source TEXT")
+        .run();
+    } catch {
+      // Column already exists on initialized databases
+    }
 
     await db
       .prepare(
@@ -306,8 +316,8 @@ export async function POST(request: NextRequest) {
           indicative_budget, project_description, attachment_filename,
           attachment_content_type, attachment_size_bytes, source_url,
           landing_page, referrer, utm_source, utm_medium, utm_campaign,
-          status, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
+          discovery_source, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
       )
       .bind(
         id,
@@ -330,6 +340,7 @@ export async function POST(request: NextRequest) {
         cleanText(f.utm_source, 120),
         cleanText(f.utm_medium, 120),
         cleanText(f.utm_campaign, 160),
+        discoverySource,
         submittedAt,
       )
       .run();

@@ -51,9 +51,9 @@ export const PRIORITY_SERVICES: readonly ServiceDefinition[] = [
     code: "SRV-01",
     title: "LED Signage in Kolkata",
     shortTitle: "LED Signage",
-    seoTitle: "LED Signage Manufacturer in Kolkata | Custom Architectural & Retail Fascia — ADG",
+    seoTitle: "LED Signage Manufacturer in Kolkata",
     seoDescription:
-      "Design, fabrication, and installation of commercial LED signage in Kolkata by AD Graphics & Company. Weather-sealed channel letters, backlit fascia, and shopfront branding.",
+      "Commercial LED signage in Kolkata by AD Graphics & Company: weather-sealed channel letters, backlit fascia, and retail shopfront branding.",
     serviceType: "LED Signage Manufacturing and Installation",
     localHeadline: "Engineered LED signage systems for Kolkata storefronts and commercial towers.",
     localContextNote:
@@ -160,7 +160,7 @@ export const PRIORITY_SERVICES: readonly ServiceDefinition[] = [
     code: "SRV-02",
     title: "3D Letter Signage in Kolkata",
     shortTitle: "3D Letter Signage",
-    seoTitle: "3D Acrylic & Stainless Steel Letter Signage in Kolkata — ADG",
+    seoTitle: "3D Acrylic & SS Letter Signage Kolkata",
     seoDescription:
       "Precision 3D acrylic letters, brushed stainless steel channel letters, and titanium-finish metal signage fabricated in Kolkata by AD Graphics & Company.",
     serviceType: "3D Channel Letter Signage Fabrication",
@@ -269,7 +269,7 @@ export const PRIORITY_SERVICES: readonly ServiceDefinition[] = [
     code: "SRV-03",
     title: "ACP Signage and Cladding in Kolkata",
     shortTitle: "ACP Signage & Cladding",
-    seoTitle: "ACP Signage & Commercial Facade Cladding in Kolkata — ADG",
+    seoTitle: "ACP Signage & Facade Cladding Kolkata",
     seoDescription:
       "Aluminium Composite Panel (ACP) fascia signage, commercial building cladding, and CNC-routed cassette framing in Kolkata by AD Graphics & Company.",
     serviceType: "ACP Signage and Architectural Cladding",
@@ -378,7 +378,7 @@ export const PRIORITY_SERVICES: readonly ServiceDefinition[] = [
     code: "SRV-04",
     title: "CNC Jali Cutting in Kolkata",
     shortTitle: "CNC Jali Cutting",
-    seoTitle: "CNC Jali Cutting & Architectural Decorative Panels in Kolkata — ADG",
+    seoTitle: "CNC Jali & Decorative Panels Kolkata",
     seoDescription:
       "Precision CNC jali cutting in MDF, WPC, ACP, acrylic, and metal for architectural screens, facade louvers, and commercial interiors in Kolkata.",
     serviceType: "CNC Jali Cutting and Decorative Panel Fabrication",
@@ -487,9 +487,9 @@ export const PRIORITY_SERVICES: readonly ServiceDefinition[] = [
     code: "SRV-05",
     title: "Commercial Interior Design and Execution in Kolkata",
     shortTitle: "Commercial Interiors",
-    seoTitle: "Commercial Interior Design & Turnkey Execution in Kolkata — ADG",
+    seoTitle: "Commercial Interior Execution Kolkata",
     seoDescription:
-      "End-to-end commercial interior design, custom fabrication, and turnkey execution for retail, hospitality, and office spaces in Kolkata by AD Graphics & Company.",
+      "End-to-end commercial interior design, custom workshop fabrication, and turnkey site execution for retail, hospitality, and offices in Kolkata.",
     serviceType: "Commercial Interior Design and Build Execution",
     localHeadline: "Design-to-fabrication commercial interiors built under single-team accountability.",
     localContextNote:
@@ -596,9 +596,9 @@ export const PRIORITY_SERVICES: readonly ServiceDefinition[] = [
     code: "SRV-06",
     title: "Custom Metal Fabrication",
     shortTitle: "Custom Metal Fabrication",
-    seoTitle: "Custom Metal Fabrication & Architectural Steelwork in Kolkata — ADG",
+    seoTitle: "Custom Metal Fabrication Kolkata",
     seoDescription:
-      "Bespoke mild steel, stainless steel (SS 304/316), and aluminium architectural fabrication, structural frames, retail fixtures, and custom structures in Kolkata.",
+      "Bespoke mild steel, SS 304/316, and aluminium fabrication, structural signage frames, retail fixtures, and custom structures in Kolkata.",
     serviceType: "Custom Architectural Metal Fabrication",
     localHeadline: "Structural steelwork, architectural brass/SS detailing, and bespoke metal assemblies.",
     localContextNote:
@@ -705,7 +705,7 @@ export const PRIORITY_SERVICES: readonly ServiceDefinition[] = [
     code: "SRV-07",
     title: "Retail Signage and Branding",
     shortTitle: "Retail Signage & Branding",
-    seoTitle: "Retail Store Signage, Wayfinding & Showroom Branding in Kolkata — ADG",
+    seoTitle: "Retail Signage & Store Branding Kolkata",
     seoDescription:
       "Complete retail signage and environmental branding for showrooms, high-street stores, and mall outlets in Kolkata by AD Graphics & Company.",
     serviceType: "Retail Signage and Environmental Branding",
@@ -814,7 +814,7 @@ export const PRIORITY_SERVICES: readonly ServiceDefinition[] = [
     code: "SRV-08",
     title: "Restaurant and Hospitality Interiors",
     shortTitle: "Hospitality Interiors",
-    seoTitle: "Restaurant, Cafe & Hospitality Interior Execution in Kolkata — ADG",
+    seoTitle: "Restaurant & Hospitality Interiors Kolkata",
     seoDescription:
       "Design-build restaurant interiors, bespoke bar counters, CNC decorative screens, custom banquette seating, and illuminated signage in Kolkata by ADG.",
     serviceType: "Restaurant and Hospitality Interior Execution",
@@ -923,7 +923,7 @@ export const PRIORITY_SERVICES: readonly ServiceDefinition[] = [
     code: "SRV-09",
     title: "Office Interior Solutions",
     shortTitle: "Office Interiors",
-    seoTitle: "Commercial Office Interior Design & Execution in Kolkata — ADG",
+    seoTitle: "Commercial Office Interiors Kolkata",
     seoDescription:
       "Modern office interiors, glass-and-metal conference partitions, custom workstations, reception branding, and acoustic execution in Kolkata by ADG.",
     serviceType: "Commercial Office Interior Solutions",
@@ -1032,9 +1032,9 @@ export const PRIORITY_SERVICES: readonly ServiceDefinition[] = [
     code: "SRV-10",
     title: "Custom Furniture and Fabrication",
     shortTitle: "Custom Furniture",
-    seoTitle: "Custom Commercial Furniture & Bespoke Joinery Fabrication in Kolkata — ADG",
+    seoTitle: "Custom Commercial Furniture Kolkata",
     seoDescription:
-      "Bespoke reception desks, retail display fixtures, conference tables, restaurant seating, and steel-and-timber commercial furniture fabricated in Kolkata by ADG.",
+      "Bespoke reception desks, retail display fixtures, conference tables, restaurant seating, and steel-and-timber furniture built in Kolkata.",
     serviceType: "Custom Commercial Furniture and Millwork Fabrication",
     localHeadline: "Made-to-measure commercial furniture fusing calibrated joinery and welded metalwork.",
     localContextNote:

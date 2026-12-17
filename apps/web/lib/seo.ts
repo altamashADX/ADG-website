@@ -110,7 +110,36 @@ export function buildWebsiteJsonLd() {
     publisher: {
       "@id": ADG_BUSINESS.businessId,
     },
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: ["h1", ".aeo-answer-first"],
+    },
     inLanguage: "en-IN",
+  };
+}
+
+export function buildPersonJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "@id": `${SITE_URL}/#founder`,
+    name: ADG_BUSINESS.proprietor,
+    jobTitle: "Founder & Proprietor",
+    worksFor: {
+      "@id": ADG_BUSINESS.businessId,
+    },
+    workLocation: {
+      "@type": "Place",
+      name: ADG_BUSINESS.office.label,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: ADG_BUSINESS.office.street,
+        addressLocality: ADG_BUSINESS.office.city,
+        addressRegion: ADG_BUSINESS.office.region,
+        postalCode: ADG_BUSINESS.office.postalCode,
+        addressCountry: "IN",
+      },
+    },
   };
 }
 
@@ -129,6 +158,10 @@ export function buildWebPageJsonLd(params: {
     description: params.description,
     isPartOf: { "@id": ADG_BUSINESS.websiteId },
     about: { "@id": ADG_BUSINESS.businessId },
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: ["h1", ".aeo-answer-first"],
+    },
     inLanguage: "en-IN",
   };
 }
@@ -193,6 +226,10 @@ export function buildArticleJsonLd(params: {
     },
     publisher: {
       "@id": ADG_BUSINESS.businessId,
+    },
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: ["h1", ".aeo-answer-first"],
     },
     inLanguage: "en-IN",
   };

@@ -8,7 +8,7 @@ import { buildWebPageJsonLd } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "Capabilities | Spaces, Signage & Fabrication",
   description:
-    "Explore AD Graphics & Company's complete capabilities across Commercial Interiors, LED & 3D Signage, ACP Cladding, CNC Jali Cutting, and Metal Fabrication in Kolkata.",
+    "AD Graphics & Company capabilities across commercial interiors, LED & 3D signage, ACP cladding, CNC jali cutting, and metalwork in Kolkata.",
   alternates: { canonical: `${SITE_URL}/capabilities` },
   openGraph: {
     title: "Capabilities | Spaces, Signage & Fabrication — ADG Kolkata",

@@ -8,7 +8,7 @@ import { buildWebPageJsonLd } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "Completed Work & Workshop Gallery",
   description:
-    "Explore real AD Graphics & Company installations across Kolkata: LED storefront fascia, 3D channel letters, ACP cladding, CNC jali cutting, commercial interiors, and workshop fabrication.",
+    "Real ADG installations in Kolkata: LED fascia, 3D letters, ACP cladding, CNC jali screens, commercial interiors, and Ripon Street fabrication.",
   alternates: { canonical: `${SITE_URL}/gallery` },
   openGraph: {
     title: "Completed Work & Workshop Gallery | ADG Kolkata",

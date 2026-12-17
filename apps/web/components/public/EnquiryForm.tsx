@@ -36,6 +36,18 @@ const BUDGET_BANDS = [
   "To be estimated after site survey",
 ] as const;
 
+const DISCOVERY_SOURCES = [
+  "Google Search",
+  "Google Maps / Business Profile",
+  "AI Search (ChatGPT / Gemini / Perplexity)",
+  "Instagram",
+  "LinkedIn",
+  "Facebook",
+  "Architect / Partner Referral",
+  "Existing / Repeat Client",
+  "Other",
+] as const;
+
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 export function EnquiryForm({
@@ -59,6 +71,7 @@ export function EnquiryForm({
   const [projectLocation, setProjectLocation] = useState("");
   const [approximateDimensions, setApproximateDimensions] = useState("");
   const [indicativeBudget, setIndicativeBudget] = useState("");
+  const [discoverySource, setDiscoverySource] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
   const [honeypot, setHoneypot] = useState("");
@@ -117,6 +130,9 @@ export function EnquiryForm({
       }
       if (indicativeBudget.trim()) {
         formData.append("indicative_budget", indicativeBudget.trim());
+      }
+      if (discoverySource.trim()) {
+        formData.append("discovery_source", discoverySource.trim());
       }
       formData.append("project_description", projectDescription.trim());
       formData.append("source_url", attribution.source_url);
@@ -408,6 +424,26 @@ export function EnquiryForm({
                 {BUDGET_BANDS.map((band) => (
                   <option key={band} value={band}>
                     {band}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label htmlFor="enq-discovery" className={labelCls}>
+                How Did You Find Us?
+              </label>
+              <select
+                id="enq-discovery"
+                name="discovery_source"
+                value={discoverySource}
+                onChange={(e) => setDiscoverySource(e.target.value)}
+                className={inputCls}
+              >
+                <option value="">Select source (optional)</option>
+                {DISCOVERY_SOURCES.map((source) => (
+                  <option key={source} value={source}>
+                    {source}
                   </option>
                 ))}
               </select>

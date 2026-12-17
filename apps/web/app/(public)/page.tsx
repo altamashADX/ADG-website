@@ -26,11 +26,10 @@ import {
 
 export const metadata: Metadata = {
   title: {
-    absolute:
-      "AD Graphics & Company (ADG) | Signage, Fabrication & Interiors Kolkata",
+    absolute: "AD Graphics & Company | Signage & Interiors Kolkata",
   },
   description:
-    "AD Graphics & Company (ADG) is a Kolkata multidisciplinary design, LED & 3D signage, CNC jali & metal fabrication, and commercial interior execution studio.",
+    "AD Graphics & Company (ADG) is a Kolkata design-and-build studio for LED & 3D signage, CNC jali, metal fabrication, and commercial interiors.",
   alternates: {
     canonical: `${SITE_URL}/`,
   },

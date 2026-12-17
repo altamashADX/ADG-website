@@ -4,7 +4,7 @@ import { ADG_BUSINESS, SITE_URL } from "@/lib/adg-data";
 import { buildWebPageJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions | AD Graphics & Company — Kolkata",
+  title: "Terms & Conditions",
   description:
     "Website usage terms, quotation validity, site survey conditions, and intellectual property terms for AD Graphics & Company, Kolkata.",
   alternates: { canonical: `${SITE_URL}/terms-and-conditions` },

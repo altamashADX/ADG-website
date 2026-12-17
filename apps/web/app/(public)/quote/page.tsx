@@ -8,7 +8,7 @@ import { buildWebPageJsonLd } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "Request a Project Quotation",
   description:
-    "Submit site dimensions, locality, budget band, and drawings/photos to receive a specification-backed project quotation from AD Graphics & Company in Kolkata.",
+    "Submit site dimensions, locality, budget band, and photos or CAD drawings for a specification-backed project quote from ADG Kolkata.",
   alternates: { canonical: `${SITE_URL}/quote` },
   openGraph: {
     title: "Request a Project Quotation | AD Graphics & Company Kolkata",

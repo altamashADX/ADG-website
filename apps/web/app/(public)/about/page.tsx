@@ -8,12 +8,16 @@ import {
   SITE_URL,
   WHY_ADG_DIFFERENTIATORS,
 } from "@/lib/adg-data";
-import { buildLocalBusinessJsonLd, buildWebPageJsonLd } from "@/lib/seo";
+import {
+  buildLocalBusinessJsonLd,
+  buildPersonJsonLd,
+  buildWebPageJsonLd,
+} from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "About AD Graphics & Company",
   description:
-    "Learn how AD Graphics & Company (ADG) operates as a multidisciplinary design, signage, precision fabrication, and commercial interior execution company in Kolkata.",
+    "Learn how AD Graphics & Company operates as a multidisciplinary design, signage, fabrication, and commercial interior studio in Kolkata.",
   alternates: { canonical: `${SITE_URL}/about` },
   openGraph: {
     title: "About AD Graphics & Company | ADG Kolkata",
@@ -26,6 +30,7 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   const jsonLd = [
     buildLocalBusinessJsonLd(),
+    buildPersonJsonLd(),
     buildWebPageJsonLd({
       path: "/about",
       title: "About AD Graphics & Company",
@@ -87,6 +92,20 @@ export default function AboutPage() {
                 , we oversee every phase from site survey and shop drawings to
                 CNC routing, metalwork, interior execution, and final commissioning.
               </p>
+              <div className="border-l-2 border-[#9B7C2D] bg-[#FFFFFF] p-5 text-sm text-[#090909]">
+                <p className="pub-mono text-[10px] uppercase tracking-[0.18em] text-[#705717]">
+                  OWNERSHIP &amp; ACCOUNTABILITY (E-E-A-T)
+                </p>
+                <p className="mt-2 leading-relaxed text-[#4A4943]">
+                  Led by Founder &amp; Proprietor{" "}
+                  <strong className="text-[#090909]">
+                    {ADG_BUSINESS.proprietor}
+                  </strong>
+                  , ADG maintains direct technical responsibility across material
+                  gauge verification, Ripon Street shop-floor fabrication, and
+                  supervised site installation across Kolkata and West Bengal.
+                </p>
+              </div>
             </div>
           </div>
 

@@ -80,7 +80,7 @@ export const PORTFOLIO_DOSSIERS: readonly ProjectDossier[] = [
       },
     ],
     diagramVariant: "led-fascia",
-    seoTitle: "Retail Storefront LED Fascia & ACP Signage Build | ADG Kolkata",
+    seoTitle: "Storefront LED Fascia & ACP Build",
     seoDescription:
       "Completed Kolkata retail storefront LED fascia and ACP cladding execution by AD Graphics & Company.",
   },
@@ -134,7 +134,7 @@ export const PORTFOLIO_DOSSIERS: readonly ProjectDossier[] = [
       },
     ],
     diagramVariant: "hospitality-space",
-    seoTitle: "Hospitality Signage & Interior Branding Execution | ADG Kolkata",
+    seoTitle: "Hospitality Signage & Interior Build",
     seoDescription:
       "Completed hospitality storefront fascia, 3D LED letters, and interior feature wall execution by ADG Kolkata.",
   },
@@ -188,7 +188,7 @@ export const PORTFOLIO_DOSSIERS: readonly ProjectDossier[] = [
       },
     ],
     diagramVariant: "cnc-jali",
-    seoTitle: "Architectural CNC Jali & Facade Cladding Build | ADG Kolkata",
+    seoTitle: "CNC Jali & Facade Cladding Dossier",
     seoDescription:
       "CNC jali cutting, backlit decorative storefront screens, and ACP facade cladding executed in Kolkata by ADG.",
   },
@@ -242,7 +242,7 @@ export const PORTFOLIO_DOSSIERS: readonly ProjectDossier[] = [
       },
     ],
     diagramVariant: "commercial-interior",
-    seoTitle: "Commercial Interior Fit-Out & Custom Joinery | ADG Kolkata",
+    seoTitle: "Commercial Interior & Joinery Build",
     seoDescription:
       "Showroom interiors, custom reception counters, CNC architectural features, and furniture fabrication by ADG Kolkata.",
   },
@@ -274,7 +274,7 @@ export const TECHNICAL_INSIGHTS: readonly InsightArticle[] = [
     readingTimeMinutes: 6,
     excerpt:
       "A practical buyer guide comparing frontlit acrylic letters, backlit stainless steel halo letters, and routed ACP signboards for Kolkata's commercial climate.",
-    seoTitle: "Types of LED Signage for Retail Stores in Kolkata | Technical Guide — ADG",
+    seoTitle: "Types of Retail LED Signage in Kolkata",
     seoDescription:
       "Compare frontlit acrylic, halo-lit SS 304, and CNC-routed ACP LED signage systems for retail storefronts in Kolkata.",
     sections: [
@@ -314,7 +314,7 @@ export const TECHNICAL_INSIGHTS: readonly InsightArticle[] = [
     readingTimeMinutes: 5,
     excerpt:
       "When to choose CNC-cut cast acrylic, brushed SS 304, or hybrid metal-and-acrylic channel letters for indoor lobbies and outdoor building facades.",
-    seoTitle: "Acrylic vs Stainless Steel 3D Letters | Buyer Specification Guide — ADG",
+    seoTitle: "Acrylic vs Stainless Steel 3D Letters",
     seoDescription:
       "Understand structural rigidity, monsoon corrosion resistance, edge sharpness, and lighting options when comparing acrylic and stainless steel 3D letters.",
     sections: [
@@ -347,7 +347,7 @@ export const TECHNICAL_INSIGHTS: readonly InsightArticle[] = [
     readingTimeMinutes: 5,
     excerpt:
       "Why ACP fascia longevity depends just as much on hidden tubular sub-frames, V-grooved tray folding, and silicone jointing as on the panel brand.",
-    seoTitle: "ACP Signage & Cladding Material Selection Guide | ADG Kolkata",
+    seoTitle: "ACP Signage & Cladding Material Guide",
     seoDescription:
       "Learn how sheet thickness, aluminium skin gauge, PVDF coating, and structural sub-frames determine ACP facade durability in Kolkata.",
     sections: [
@@ -380,7 +380,7 @@ export const TECHNICAL_INSIGHTS: readonly InsightArticle[] = [
     readingTimeMinutes: 5,
     excerpt:
       "Engineering guidelines on pattern rib thickness, board selection (WPC vs HDHMR vs ACP vs Metal), and perimeter framing for architectural jali screens.",
-    seoTitle: "CNC Jali Cutting Thickness & Material Selection Guide | ADG Kolkata",
+    seoTitle: "CNC Jali Thickness & Material Guide",
     seoDescription:
       "Practical engineering advice on choosing MDF, WPC, ACP, or metal and sizing bridge ribs for architectural CNC jali partitions and facades.",
     sections: [
@@ -413,7 +413,7 @@ export const TECHNICAL_INSIGHTS: readonly InsightArticle[] = [
     readingTimeMinutes: 6,
     excerpt:
       "The exact site measurements, photos, vector files, and operational constraints that allow design-build contractors to prepare a transparent, apples-to-apples quotation.",
-    seoTitle: "Signage & Commercial Interior Quotation Checklist | ADG Kolkata",
+    seoTitle: "Signage & Interior Quotation Checklist",
     seoDescription:
       "Prepare accurate dimensions, site photographs, and scope briefs to receive a detailed, specification-backed quotation from AD Graphics & Company.",
     sections: [
