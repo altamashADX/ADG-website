@@ -17,8 +17,8 @@ export function buildLocalBusinessJsonLd() {
     telephone: ADG_BUSINESS.phoneDisplay,
     geo: {
       "@type": "GeoCoordinates",
-      latitude: 22.552495,
-      longitude: 88.362443,
+      latitude: 22.552875,
+      longitude: 88.362396,
     },
     description:
       "AD Graphics & Company (ADG) is a Kolkata-based multidisciplinary design, signage, precision fabrication, and commercial interior execution studio.",

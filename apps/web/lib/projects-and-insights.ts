@@ -464,7 +464,7 @@ export const MASTER_FAQS: readonly {
       {
         question: "Where are ADG's office and manufacturing facility located?",
         answer:
-          "Our Design Studio and Head Office are at 47 Muzaffar Ahmed Street, Kolkata – 700016, and our Fabrication & Manufacturing Facility is at 8A, Ripon Street, Kolkata – 700016, West Bengal, India.",
+          "Our Design Studio and Head Office are at 47B, Muzaffar Ahmed Street, Kolkata – 700016, and our Fabrication & Manufacturing Facility is at 8A, Ripon Street, Kolkata – 700016, West Bengal, India.",
       },
       {
         question: "Which areas does ADG serve?",

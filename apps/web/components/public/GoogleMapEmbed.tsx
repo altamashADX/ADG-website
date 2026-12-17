@@ -103,7 +103,7 @@ export function GoogleMapEmbed({
             className="inline-flex items-center gap-1.5 text-[#D4AF37] hover:underline"
           >
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Studio Map (47 Muzaffar Ahmed St)</span>
+            <span>Studio Map (47B Muzaffar Ahmed St)</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
 

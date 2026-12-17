@@ -111,7 +111,7 @@ export default function HomePage() {
           {/* Top Studio Coordinates Strip */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#090909]/20 pb-4 pub-mono text-[10px] uppercase tracking-[0.18em]">
             <span>AD GRAPHICS &amp; COMPANY · KOLKATA</span>
-            <span>47 MUZAFFAR AHMED ST. · 8A RIPON ST.</span>
+            <span>47B MUZAFFAR AHMED ST. · 8A RIPON ST.</span>
           </div>
 
           {/* Central Editorial Hero Typography */}
@@ -228,7 +228,7 @@ export default function HomePage() {
             <div className="lg:col-span-6 lg:col-start-7">
               <p className="text-base leading-relaxed text-[#A7A59E]">
                 AD Graphics &amp; Company operates across two integrated
-                Kolkata addresses—our design and planning studio at 47 Muzaffar
+                Kolkata addresses—our design and planning studio at 47B, Muzaffar
                 Ahmed Street and our fabrication facility at 8A, Ripon Street.
                 By unifying architectural intent, material engineering,
                 workshop manufacturing, and on-site installation, we remove the

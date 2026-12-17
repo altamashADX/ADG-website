@@ -9,12 +9,12 @@ import { buildLocalBusinessJsonLd, buildWebPageJsonLd } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "Contact Studio & Factory",
   description:
-    "Contact AD Graphics & Company at 47 Muzaffar Ahmed Street (Office) or 8A Ripon Street (Factory), Kolkata 700016, or call +91 98310 62459.",
+    "Contact AD Graphics & Company at 47B, Muzaffar Ahmed Street (Office) or 8A Ripon Street (Factory), Kolkata 700016, or call +91 98310 62459.",
   alternates: { canonical: `${SITE_URL}/contact` },
   openGraph: {
     title: "Contact AD Graphics & Company | Kolkata Office & Factory",
     description:
-      "47 Muzaffar Ahmed Street & 8A Ripon Street, Kolkata 700016 · +91 98310 62459.",
+      "47B, Muzaffar Ahmed Street & 8A Ripon Street, Kolkata 700016 · +91 98310 62459.",
     url: `${SITE_URL}/contact`,
   },
 };

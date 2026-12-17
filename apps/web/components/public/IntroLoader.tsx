@@ -112,7 +112,7 @@ export function IntroLoader() {
       </div>
 
       <div className="flex items-center justify-between border-t border-white/15 pt-4 pub-mono text-[10px] uppercase tracking-[0.18em] text-[#A7A59E]">
-        <span>47 MUZAFFAR AHMED ST.</span>
+        <span>47B MUZAFFAR AHMED ST.</span>
         <span>8A RIPON ST.</span>
       </div>
     </div>

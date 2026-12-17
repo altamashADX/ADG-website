@@ -54,7 +54,7 @@ export default function StudioPage() {
                 <span>LOCATION 01 · DESIGN &amp; COMMERCIAL OFFICE</span>
               </div>
               <h2 className="mt-3 pub-display text-3xl font-bold">
-                47 Muzaffar Ahmed Street
+                47B, Muzaffar Ahmed Street
               </h2>
               <p className="mt-1 pub-mono text-xs text-[#A7A59E]">
                 Kolkata – 700016, West Bengal, India

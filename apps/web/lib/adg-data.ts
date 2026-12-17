@@ -29,7 +29,7 @@ export const ADG_BUSINESS = {
     "adgraphics_company@yahoo.com",
   gbpUrl:
     normalizeExternalUrl(process.env.NEXT_PUBLIC_GBP_URL) ||
-    "https://www.google.com/maps/search/?api=1&query=22.552495392635333,88.36244295813628",
+    "https://www.google.com/maps/search/?api=1&query=22.552875,88.362396",
   hasCustomGbpUrl: Boolean(normalizeExternalUrl(process.env.NEXT_PUBLIC_GBP_URL)),
   social: {
     instagram: normalizeExternalUrl(process.env.NEXT_PUBLIC_INSTAGRAM_URL),
@@ -38,16 +38,16 @@ export const ADG_BUSINESS = {
   },
   office: {
     label: "Design Studio & Head Office",
-    street: "47 Muzaffar Ahmed Street",
+    street: "47B, Muzaffar Ahmed Street",
     city: "Kolkata",
     postalCode: "700016",
     region: "West Bengal",
     country: "India",
-    full: "47 Muzaffar Ahmed Street, Kolkata – 700016, West Bengal, India",
+    full: "47B, Muzaffar Ahmed Street, Kolkata – 700016, West Bengal, India",
     mapUrl:
-      "https://www.google.com/maps/search/?api=1&query=47+Muzaffar+Ahmed+Street+Kolkata+700016+India",
+      "https://www.google.com/maps/search/?api=1&query=22.552875,88.362396",
     embedUrl:
-      "https://maps.google.com/maps?q=47+Muzaffar+Ahmed+Street+Kolkata+700016&t=&z=16&ie=UTF8&iwloc=&output=embed",
+      "https://maps.google.com/maps?q=22.552875,88.362396&t=&z=17&ie=UTF8&iwloc=&output=embed",
   },
   factory: {
     label: "Fabrication & Manufacturing Facility",
@@ -260,7 +260,7 @@ export const WHY_ADG_DIFFERENTIATORS: readonly Differentiator[] = [
     index: "01",
     title: "Design Studio + Dedicated Kolkata Workshop",
     detail:
-      "Design planning happens at 47 Muzaffar Ahmed Street while physical fabrication executes at our 8A, Ripon Street workshop—keeping drawing intent tightly coupled to workshop tolerances.",
+      "Design planning happens at 47B, Muzaffar Ahmed Street while physical fabrication executes at our 8A, Ripon Street workshop—keeping drawing intent tightly coupled to workshop tolerances.",
     evidence: "Two dedicated central Kolkata addresses under one operating entity.",
   },
   {

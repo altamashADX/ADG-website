@@ -41,7 +41,7 @@ export async function GET() {
     "## Core Public Pages",
     `- [Home](${SITE_URL}/): Overview of ADG positioning, capabilities, process, and enquiry desk.`,
     `- [About ADG](${SITE_URL}/about): Multidisciplinary design-and-build thesis and operating principles.`,
-    `- [Our Studio & Workshop](${SITE_URL}/studio): 47 Muzaffar Ahmed Street studio and 8A Ripon Street manufacturing facility.`,
+    `- [Our Studio & Workshop](${SITE_URL}/studio): 47B, Muzaffar Ahmed Street studio and 8A Ripon Street manufacturing facility.`,
     `- [Capabilities](${SITE_URL}/capabilities): Complete Spaces, Signage, and Fabrication capability matrix.`,
     `- [Selected Projects](${SITE_URL}/projects): Engineering dossiers across ADG's three pillars.`,
     `- [Gallery Archive](${SITE_URL}/gallery): Elevation studies and workshop visual archive.`,
