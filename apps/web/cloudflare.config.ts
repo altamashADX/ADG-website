@@ -31,6 +31,7 @@ export default defineConfig({
         id: "4fa4d2e6-62ce-4f54-bc6a-431801c69786",
       }),
       NEXT_PUBLIC_SITE_URL: bindings.text("https://www.adgraphicscompany.com"),
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: bindings.text("G-SWLDQK38KB"),
     },
   }),
 });
