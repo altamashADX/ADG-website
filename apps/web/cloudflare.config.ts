@@ -38,6 +38,9 @@ export default defineConfig({
       NEXT_PUBLIC_INSTAGRAM_URL: bindings.text(
         "https://www.instagram.com/ad_graphics_company",
       ),
+      NEXT_PUBLIC_FACEBOOK_URL: bindings.text(
+        "https://www.facebook.com/profile.php?id=61571565508892",
+      ),
     },
   }),
 });

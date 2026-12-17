@@ -55,7 +55,9 @@ export const ADG_BUSINESS = {
     linkedin:
       normalizeExternalUrl(process.env.NEXT_PUBLIC_LINKEDIN_URL) ||
       "https://www.linkedin.com/company/108173515",
-    facebook: normalizeExternalUrl(process.env.NEXT_PUBLIC_FACEBOOK_URL),
+    facebook:
+      normalizeExternalUrl(process.env.NEXT_PUBLIC_FACEBOOK_URL) ||
+      "https://www.facebook.com/profile.php?id=61571565508892",
   },
   office: {
     label: "Design Studio & Head Office",
