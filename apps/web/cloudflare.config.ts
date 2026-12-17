@@ -35,6 +35,9 @@ export default defineConfig({
       NEXT_PUBLIC_LINKEDIN_URL: bindings.text(
         "https://www.linkedin.com/company/108173515",
       ),
+      NEXT_PUBLIC_INSTAGRAM_URL: bindings.text(
+        "https://www.instagram.com/ad_graphics_company",
+      ),
     },
   }),
 });

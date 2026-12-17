@@ -49,7 +49,9 @@ export const ADG_BUSINESS = {
     "https://www.google.com/maps/search/?api=1&query=22.552875,88.362396",
   hasCustomGbpUrl: Boolean(normalizeExternalUrl(process.env.NEXT_PUBLIC_GBP_URL)),
   social: {
-    instagram: normalizeExternalUrl(process.env.NEXT_PUBLIC_INSTAGRAM_URL),
+    instagram:
+      normalizeExternalUrl(process.env.NEXT_PUBLIC_INSTAGRAM_URL) ||
+      "https://www.instagram.com/ad_graphics_company",
     linkedin:
       normalizeExternalUrl(process.env.NEXT_PUBLIC_LINKEDIN_URL) ||
       "https://www.linkedin.com/company/108173515",
