@@ -77,11 +77,30 @@ class Settings(BaseSettings):
     CSRF_COOKIE_NAME: str = "adx_csrf_token"
     CSRF_HEADER_NAME: str = "X-CSRF-Token"
 
+    # Public enquiry & CMS configuration
+    PUBLIC_ENQUIRY_ORG_CODE: str = "ADG"
+    ENQUIRY_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=6, ge=1, le=100)
+    ENQUIRY_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=300, ge=10, le=3600)
+    ENQUIRY_UPLOAD_DIR: str = "storage/enquiries"
+    ENQUIRY_MAX_ATTACHMENT_BYTES: int = Field(default=5 * 1024 * 1024, ge=1024, le=25 * 1024 * 1024)
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = Field(default=587, ge=1, le=65535)
+    SMTP_USERNAME: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_USE_TLS: bool = True
+    ENQUIRY_NOTIFICATION_FROM: str | None = None
+    ENQUIRY_NOTIFICATION_TO: str | None = None
+
     @field_validator(
         "DATABASE_URL",
         "JWT_SECRET_KEY",
         "REFRESH_TOKEN_HMAC_SECRET",
         "COOKIE_DOMAIN",
+        "SMTP_HOST",
+        "SMTP_USERNAME",
+        "SMTP_PASSWORD",
+        "ENQUIRY_NOTIFICATION_FROM",
+        "ENQUIRY_NOTIFICATION_TO",
         mode="before",
     )
     @classmethod

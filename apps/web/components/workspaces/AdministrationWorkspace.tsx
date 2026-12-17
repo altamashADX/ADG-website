@@ -1,5 +1,6 @@
 "use client";
 
+import { CmsManagerPanel } from "./CmsManagerPanel";
 import { MODULE_REGISTRY, type ModuleDefinition } from "@/lib/modules";
 import { BRAND_TOKENS } from "@/lib/theme";
 import { useWorkspace } from "@/components/shell/WorkspaceContext";
@@ -105,6 +106,7 @@ export function AdministrationWorkspace() {
         </div>
       </div>
 
+      <CmsManagerPanel />
       <div className="border-b border-adx-border bg-adx-card">
         <DataTable
           rows={MODULE_REGISTRY}

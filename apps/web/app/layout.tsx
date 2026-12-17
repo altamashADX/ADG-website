@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans, Space_Grotesk } from "next/font/google";
+import {
+  DM_Mono,
+  IBM_Plex_Mono,
+  IBM_Plex_Sans,
+  Manrope,
+  Space_Grotesk,
+} from "next/font/google";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import {
-  BRAND_TOKENS,
   DEFAULT_THEME,
   THEME_STORAGE_KEY,
 } from "@/lib/theme";
@@ -11,27 +16,74 @@ import "./globals.css";
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-adx-display",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const manrope = Manrope({
+  variable: "--font-pub-sans",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const dmMono = DM_Mono({
+  variable: "--font-pub-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
 });
 
 const ibmPlexSans = IBM_Plex_Sans({
   variable: "--font-adx-sans",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 const ibmPlexMono = IBM_Plex_Mono({
   variable: "--font-adx-mono",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.adgraphicscompany.com",
+  ),
   title: {
-    default: `${BRAND_TOKENS.name} · ${BRAND_TOKENS.brand}`,
-    template: `%s · ${BRAND_TOKENS.name} (${BRAND_TOKENS.brand})`,
+    default:
+      "AD Graphics & Company (ADG) | Signage, Fabrication & Interiors Kolkata",
+    template: "%s | ADG Kolkata",
   },
-  description: `${BRAND_TOKENS.fullBrand} — Enterprise Business Operating System for ${BRAND_TOKENS.organisation}.`,
+  description:
+    "AD Graphics & Company (ADG) is a Kolkata multidisciplinary design, LED & 3D signage, CNC jali fabrication, and commercial interior execution studio.",
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    siteName: "AD Graphics & Company",
+    title:
+      "AD Graphics & Company (ADG) | Signage, Fabrication & Interiors Kolkata",
+    description:
+      "Design, LED & 3D signage, CNC jali & metal fabrication, and commercial interior execution in Kolkata.",
+    images: [
+      {
+        url: "/images/work/manyavar-heritage-led-fascia-kolkata.webp",
+        width: 1400,
+        height: 788,
+        alt: "AD Graphics & Company — Architectural LED Signage Execution in Kolkata",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title:
+      "AD Graphics & Company (ADG) | Signage, Fabrication & Interiors Kolkata",
+    description:
+      "Design, architectural signage, precision workshop fabrication, and commercial interior execution in Kolkata.",
+    images: ["/images/work/manyavar-heritage-led-fascia-kolkata.webp"],
+  },
 };
 
 const themeInitScript = `
@@ -61,12 +113,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-theme={DEFAULT_THEME}
       suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable} dark h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${manrope.variable} ${dmMono.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable} dark h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-full bg-adx-bg text-adx-primary antialiased">
+      <body className="min-h-full bg-pub-charcoal text-pub-paper antialiased selection:bg-[#D4AF37] selection:text-[#090909]">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

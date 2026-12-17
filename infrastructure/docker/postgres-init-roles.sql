@@ -60,6 +60,10 @@ GRANT SELECT, INSERT, UPDATE ON TABLE public.users TO adx_os_app;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.organisation_memberships TO adx_os_app;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.roles TO adx_os_app;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.user_sessions TO adx_os_app;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.enquiries TO adx_os_app;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.cms_projects TO adx_os_app;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.cms_insights TO adx_os_app;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.cms_service_overrides TO adx_os_app;
 
 -- Mapping tables supporting atomic sync/revocation in RBAC governance.
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.role_permissions TO adx_os_app;

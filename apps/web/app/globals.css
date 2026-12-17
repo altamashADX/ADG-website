@@ -33,6 +33,21 @@
   --adx-scrim: rgba(13, 13, 13, 0.5);
 }
 
+/* Public Architectural Studio Palette */
+:root {
+  --pub-charcoal: #090909;
+  --pub-warm-black: #10100F;
+  --pub-paper: #EFEEE9;
+  --pub-paper-elevated: #E5E3DC;
+  --pub-ochre: #9B7C2D;
+  --pub-ochre-ink: #705717;
+  --pub-gold: #D4AF37;
+  --pub-grey: #A7A59E;
+  --pub-ink-muted: #4A4943;
+  --pub-line-dark: rgba(239, 238, 233, 0.14);
+  --pub-line-light: rgba(9, 9, 9, 0.14);
+}
+
 @theme inline {
   --color-adx-bg: var(--adx-bg);
   --color-adx-sidebar: var(--adx-sidebar);
@@ -45,16 +60,145 @@
   --color-adx-accent: var(--adx-accent);
   --color-adx-accent-fg: var(--adx-accent-fg);
   --color-adx-gold: var(--adx-gold);
+  --color-pub-charcoal: var(--pub-charcoal);
+  --color-pub-warm-black: var(--pub-warm-black);
+  --color-pub-paper: var(--pub-paper);
+  --color-pub-ochre: var(--pub-ochre);
+  --color-pub-gold: var(--pub-gold);
+  --color-pub-grey: var(--pub-grey);
   --font-sans: var(--font-adx-sans);
   --font-mono: var(--font-adx-mono);
   --font-display: var(--font-adx-display);
+  --font-pub-sans: var(--font-pub-sans);
+  --font-pub-mono: var(--font-pub-mono);
+  --font-pub-display: var(--font-adx-display);
 }
 
 html,
 body {
-  background-color: var(--adx-bg);
-  color: var(--adx-text-primary);
+  background-color: var(--pub-charcoal);
+  color: var(--pub-paper);
   font-family: var(--font-adx-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.pub-shell {
+  font-family: var(--font-pub-sans), var(--font-adx-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.pub-display {
+  font-family: var(--font-adx-display), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.pub-mono {
+  font-family: var(--font-pub-mono), var(--font-adx-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural notched geometry */
+.pub-notch {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 18px) 0,
+    100% 18px,
+    100% 100%,
+    0 100%
+  );
+}
+
+.pub-notch-sm {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% 100%,
+    0 100%
+  );
+}
+
+/* Signature architectural chamfered-corner + center V-notch card silhouette */
+.pub-notch-v {
+  clip-path: polygon(
+    20px 0,
+    calc(50% - 28px) 0,
+    50% 24px,
+    calc(50% + 28px) 0,
+    calc(100% - 20px) 0,
+    100% 20px,
+    100% 100%,
+    0 100%,
+    0 20px
+  );
+}
+
+/* 3D Perspective Stage & Scroll Transitions */
+.pub-perspective {
+  perspective: 1400px;
+}
+
+.pub-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* Architectural blueprint micro-grid texture */
+.pub-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(239, 238, 233, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(239, 238, 233, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.pub-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(9, 9, 9, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 9, 9, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Progressive 3D scroll-reveal motion */
+.pub-reveal {
+  opacity: 0;
+  transform: perspective(1200px) rotateX(-10deg) translate3d(0, 28px, -28px) scale(0.98);
+  transform-origin: 50% 0%;
+  transition:
+    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.pub-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: perspective(1200px) rotateX(0deg) translate3d(0, 0, 0) scale(1);
+}
+
+@keyframes adg-loader-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.adg-loader-sweep {
+  animation: adg-loader-sweep 1.05s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pub-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+  .adg-loader-sweep {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
 }
 
 @layer base {

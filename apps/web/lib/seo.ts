@@ -1,0 +1,193 @@
+import { ADG_BUSINESS, SITE_URL } from "./adg-data";
+
+export function buildLocalBusinessJsonLd() {
+  const data: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": ADG_BUSINESS.businessId,
+    name: ADG_BUSINESS.legalName,
+    alternateName: "ADG",
+    founder: {
+      "@type": "Person",
+      name: ADG_BUSINESS.proprietor,
+    },
+    url: `${SITE_URL}/`,
+    logo: `${SITE_URL}/adg-logo.png`,
+    image: `${SITE_URL}/images/work/manyavar-heritage-led-fascia-kolkata.webp`,
+    telephone: ADG_BUSINESS.phoneDisplay,
+    geo: {
+      "@type": "GeoCoordinates",
+      latitude: 22.552495,
+      longitude: 88.362443,
+    },
+    description:
+      "AD Graphics & Company (ADG) is a Kolkata-based multidisciplinary design, signage, precision fabrication, and commercial interior execution studio.",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: ADG_BUSINESS.office.street,
+      addressLocality: ADG_BUSINESS.office.city,
+      addressRegion: ADG_BUSINESS.office.region,
+      postalCode: ADG_BUSINESS.office.postalCode,
+      addressCountry: "IN",
+    },
+    department: [
+      {
+        "@type": "LocalBusiness",
+        name: `${ADG_BUSINESS.legalName} — Fabrication & Manufacturing Facility`,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: ADG_BUSINESS.factory.street,
+          addressLocality: ADG_BUSINESS.factory.city,
+          addressRegion: ADG_BUSINESS.factory.region,
+          postalCode: ADG_BUSINESS.factory.postalCode,
+          addressCountry: "IN",
+        },
+      },
+    ],
+    areaServed: [
+      {
+        "@type": "City",
+        name: "Kolkata",
+      },
+      {
+        "@type": "State",
+        name: "West Bengal",
+      },
+    ],
+    knowsAbout: [
+      "LED Signage",
+      "3D Acrylic Letters",
+      "Stainless Steel Metal Letters",
+      "ACP Signage and Cladding",
+      "CNC Jali Cutting",
+      "Commercial Interior Design and Execution",
+      "Retail Branding",
+      "Custom Metal Fabrication",
+      "Custom Furniture Fabrication",
+    ],
+  };
+
+  if (ADG_BUSINESS.contactEmail) {
+    data.email = ADG_BUSINESS.contactEmail;
+  }
+  if (ADG_BUSINESS.gbpUrl) {
+    data.hasMap = ADG_BUSINESS.gbpUrl;
+  }
+
+  return data;
+}
+
+export function buildWebsiteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": ADG_BUSINESS.websiteId,
+    url: `${SITE_URL}/`,
+    name: ADG_BUSINESS.legalName,
+    publisher: {
+      "@id": ADG_BUSINESS.businessId,
+    },
+    inLanguage: "en-IN",
+  };
+}
+
+export function buildWebPageJsonLd(params: {
+  path: string;
+  title: string;
+  description: string;
+}) {
+  const url = `${SITE_URL}${params.path === "/" ? "/" : params.path}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${url}#webpage`,
+    url,
+    name: params.title,
+    description: params.description,
+    isPartOf: { "@id": ADG_BUSINESS.websiteId },
+    about: { "@id": ADG_BUSINESS.businessId },
+    inLanguage: "en-IN",
+  };
+}
+
+export function buildBreadcrumbJsonLd(
+  items: readonly { name: string; path: string }[],
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      item: `${SITE_URL}${item.path}`,
+    })),
+  };
+}
+
+export function buildServiceJsonLd(params: {
+  slug: string;
+  title: string;
+  description: string;
+  serviceType: string;
+}) {
+  const url = `${SITE_URL}/services/${params.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "@id": `${url}#service`,
+    url,
+    name: params.title,
+    serviceType: params.serviceType,
+    description: params.description,
+    provider: {
+      "@id": ADG_BUSINESS.businessId,
+    },
+    areaServed: {
+      "@type": "City",
+      name: "Kolkata",
+    },
+  };
+}
+
+export function buildArticleJsonLd(params: {
+  slug: string;
+  title: string;
+  description: string;
+  datePublished?: string;
+}) {
+  const url = `${SITE_URL}/insights/${params.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "@id": `${url}#article`,
+    mainEntityOfPage: url,
+    headline: params.title,
+    description: params.description,
+    ...(params.datePublished ? { datePublished: params.datePublished } : {}),
+    author: {
+      "@id": ADG_BUSINESS.businessId,
+    },
+    publisher: {
+      "@id": ADG_BUSINESS.businessId,
+    },
+    inLanguage: "en-IN",
+  };
+}
+
+export function buildFaqJsonLd(
+  faqs: readonly { question: string; answer: string }[],
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
+}

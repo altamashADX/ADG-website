@@ -1,0 +1,66 @@
+import { NextResponse } from "next/server";
+import { ADG_BUSINESS, BUSINESS_PILLARS, SITE_URL } from "@/lib/adg-data";
+import {
+  PORTFOLIO_DOSSIERS,
+  TECHNICAL_INSIGHTS,
+} from "@/lib/projects-and-insights";
+import { PRIORITY_SERVICES } from "@/lib/services-catalog";
+
+export async function GET() {
+  const lines: string[] = [
+    `# ${ADG_BUSINESS.legalName} (${ADG_BUSINESS.shortName})`,
+    "",
+    `> ${ADG_BUSINESS.legalName} is a multidisciplinary design, signage, precision fabrication, and commercial interior execution company based in Kolkata, West Bengal, India.`,
+    "",
+    "## Verified Company Details",
+    `- Website: ${SITE_URL}/`,
+    `- Design Studio & Office: ${ADG_BUSINESS.office.full}`,
+    `- Fabrication Facility: ${ADG_BUSINESS.factory.full}`,
+    `- Phone / WhatsApp: ${ADG_BUSINESS.phoneDisplay}`,
+    ...(ADG_BUSINESS.contactEmail
+      ? [`- Email: ${ADG_BUSINESS.contactEmail}`]
+      : []),
+    `- Primary Service Market: ${ADG_BUSINESS.serviceArea.join(", ")}`,
+    "",
+    "## Strategic Business Pillars",
+    ...BUSINESS_PILLARS.map(
+      (pillar) =>
+        `- **${pillar.title}**: ${pillar.capabilities.join(", ")}.`,
+    ),
+    "",
+    "## Core Public Pages",
+    `- [Home](${SITE_URL}/): Overview of ADG positioning, capabilities, process, and enquiry desk.`,
+    `- [About ADG](${SITE_URL}/about): Multidisciplinary design-and-build thesis and operating principles.`,
+    `- [Our Studio & Workshop](${SITE_URL}/studio): 47 Muzaffar Ahmed Street studio and 8A Ripon Street manufacturing facility.`,
+    `- [Capabilities](${SITE_URL}/capabilities): Complete Spaces, Signage, and Fabrication capability matrix.`,
+    `- [Selected Projects](${SITE_URL}/projects): Engineering dossiers across ADG's three pillars.`,
+    `- [Gallery Archive](${SITE_URL}/gallery): Elevation studies and workshop visual archive.`,
+    `- [FAQs](${SITE_URL}/faqs): Buyer answers on substrates, quoting, site surveys, and installation.`,
+    `- [Contact](${SITE_URL}/contact): Direct Kolkata addresses, phone, WhatsApp, and enquiry form.`,
+    `- [Request a Quote](${SITE_URL}/quote): Detailed technical RFQ submission with drawing upload.`,
+    "",
+    "## Priority Services (Kolkata & West Bengal)",
+    ...PRIORITY_SERVICES.map(
+      (srv) => `- [${srv.title}](${SITE_URL}/services/${srv.slug}): ${srv.summary}`,
+    ),
+    "",
+    "## Build Dossiers",
+    ...PORTFOLIO_DOSSIERS.map(
+      (prj) => `- [${prj.title}](${SITE_URL}/projects/${prj.slug}): ${prj.brief}`,
+    ),
+    "",
+    "## Technical Insights",
+    ...TECHNICAL_INSIGHTS.map(
+      (ins) => `- [${ins.title}](${SITE_URL}/insights/${ins.slug}): ${ins.excerpt}`,
+    ),
+    "",
+  ];
+
+  return new NextResponse(lines.join("\n"), {
+    status: 200,
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "public, max-age=3600",
+    },
+  });
+}

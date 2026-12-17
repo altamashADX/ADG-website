@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Lock } from "lucide-react";
+import { LiveEnquiriesPanel } from "./LiveEnquiriesPanel";
 import { DEMO_CRM_RECORDS, type DemoCrmRecord } from "@/lib/demo-data";
 import { getModuleById } from "@/lib/modules";
 import {
@@ -145,6 +146,8 @@ export function CrmWorkspace() {
 
   return (
     <div className="w-full">
+      <LiveEnquiriesPanel />
+
       {/* Module Strip */}
       <section className="relative border-b border-adx-border bg-adx-card px-4 py-4 sm:px-6">
         <div

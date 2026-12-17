@@ -31,7 +31,7 @@ export function Sidebar() {
       }`}
     >
       <Link
-        href="/"
+        href="/os"
         onClick={closeMobile}
         className="flex min-w-0 items-center gap-2.5 rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adx-gold"
       >
@@ -131,6 +131,15 @@ export function Sidebar() {
           <p className="mt-0.5 truncate text-[10px] text-adx-secondary">
             {BRAND_TOKENS.organisation}
           </p>
+          <div className="mt-2 flex items-center gap-2 border-t border-adx-border/60 pt-2 font-mono text-[9px] uppercase tracking-wider">
+            <Link href="/" className="text-adx-gold hover:underline">
+              Public Site ↗
+            </Link>
+            <span className="text-adx-border">|</span>
+            <Link href="/os/login" className="text-adx-secondary hover:text-adx-primary">
+              Sign In
+            </Link>
+          </div>
         </div>
       )}
 

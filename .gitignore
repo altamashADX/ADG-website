@@ -21,6 +21,8 @@ Thumbs.db
 
 data/
 backups/
+services/api/storage/
+adx-os-phase6-review.zip
 *.log
 
 .coverage

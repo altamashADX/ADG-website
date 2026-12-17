@@ -81,7 +81,7 @@ export function CommandBar() {
           <ol className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-adx-secondary">
             <li className="hidden sm:inline">
               <Link
-                href="/"
+                href="/os"
                 className="text-adx-gold transition-opacity hover:opacity-80"
               >
                 {BRAND_TOKENS.brand}
